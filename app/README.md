@@ -63,6 +63,10 @@ Shared material translations recognize previous Finnish and English names, inclu
 
 Run the focused localization regression checks with `npx tsx --test scripts/material-translations.test.ts`.
 
+### Clearing map filters
+
+The FI/EN filter selector includes a Clear filters button in both the chat and manual-selection tabs. It clears material, field-choice, and location-type selections without resetting the chat or moving the map. The button is disabled when no filters are selected. Apply the cleared selection using the existing Show locations action or by closing the map's filter drawer.
+
 ### Location details
 
 Map popups and chat location details use the selected FI/EN locale for the additional-details controls, opening-status labels, and structured weekdays. Opening-status calculations are unchanged.

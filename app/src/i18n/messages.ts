@@ -788,6 +788,7 @@ const baseFi = {
   materials: {
     pageTitle: "Suodata kohteita",
     ctaShowResults: "Näytä kohteet",
+    clearFilters: "Tyhjennä suodattimet",
     tabChat: "Chat",
     tabManual: "Valitse itse",
     selected: "Valitut",
@@ -1109,6 +1110,7 @@ const baseEn = {
   materials: {
     pageTitle: "Filter locations",
     ctaShowResults: "Show locations",
+    clearFilters: "Clear filters",
     tabChat: "Chat",
     tabManual: "Choose manually",
     selected: "Selected",

@@ -139,6 +139,16 @@ export const MaterialsPageContent = ({
     );
 
   const showFieldMaterials = !!(organizationId && useCaseId);
+  const hasSelectedFilters =
+    selectedCodes.length > 0 ||
+    selectedTypeIds.length > 0 ||
+    Object.values(selectedFieldValues).some((values) => values.length > 0);
+
+  const clearFilters = () => {
+    setSelectedCodes([]);
+    setSelectedFieldValues({});
+    setSelectedTypeIds([]);
+  };
 
   return (
     <Container className={`max-w-2xl ${embedded ? "pt-4" : "pt-7 lg:pt-14"}`}>
@@ -155,6 +165,16 @@ export const MaterialsPageContent = ({
             {resolvedTabManualText}
           </TabsTrigger>
         </TabsList>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="mb-4 w-full"
+          disabled={!hasSelectedFilters}
+          onClick={clearFilters}
+        >
+          {messages.materials.clearFilters}
+        </Button>
 
         <TabsContent
           value="ai"
