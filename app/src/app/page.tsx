@@ -97,10 +97,10 @@ const HomePage = () => {
     <>
       <TitleBarService />
       <PageTemplate title="">
-        <div className="px-4 py-10">
+        <div className="px-4 py-4">
           {/* HERO SECTION */}
           <div className="rounded-2xl border border-gray-200 bg-white">
-            <div className="p-6 md:p-10">
+            <div className="p-6">
               <div className="mx-auto max-w-3xl">
                 <h1 className="mt-4 text-3xl font-semibold tracking-tight text-gray-900 md:text-5xl">
                   {messages.marketing.heroTitle}
@@ -178,7 +178,7 @@ const HomePage = () => {
             </div>
 
           </div>}
-          <footer className="mt-10 rounded-2xl border border-gray-200 bg-gray-900 px-6 py-8 text-white">
+          <footer className="mt-4 rounded-2xl border border-gray-200 bg-gray-900 px-6 py-4 text-white">
             <div className="grid gap-8">
               <div>
                 <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-gray-300">
