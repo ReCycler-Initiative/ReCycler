@@ -5,7 +5,8 @@ import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { formatDistance } from "@/lib/distance";
 import { localizeMaterialNameCandidate, localizeMaterials } from "@/lib/material-translations";
 import { Material } from "@/types";
-import { MapPinned } from "lucide-react";
+import { Copy, MapPinned } from "lucide-react";
+import { toast } from "sonner";
 import {
   getLocalizedDescription,
   getLocalizedOpeningHours,
@@ -14,6 +15,26 @@ import {
   parseFeatureFields,
   parseFeatureMaterials,
 } from "./location-feature";
+
+function CopyAddressButton({ address }: { address: string }) {
+  const messages = useMessages();
+
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      toast.success(messages.mapPopup.addressCopied);
+    } catch {
+      toast.error(messages.mapPopup.addressCopyFailed);
+    }
+  };
+
+  return (
+    <Button type="button" variant="ghost" size="sm" onClick={copyAddress}>
+      <Copy size={16} />
+      {messages.mapPopup.copyAddress}
+    </Button>
+  );
+}
 
 // Details of a location from its feature properties: opening hours,
 // materials, description, fields and a Google Maps link. Used in the map
@@ -40,6 +61,15 @@ export default function LocationDetails({
 }) {
   const { locale } = useLocale();
   const messages = useMessages();
+  const addressParts = [
+    properties?.address,
+    properties?.postal_code,
+    properties?.post_office,
+  ].map((part: unknown) => typeof part === "string" ? part.trim() : "");
+  const address = [
+    addressParts[0],
+    addressParts.slice(1).filter(Boolean).join(" "),
+  ].filter(Boolean).join(", ");
 
   return (
     <>
@@ -83,8 +113,8 @@ export default function LocationDetails({
                         )}
                       </p>
                     )}
-                    {(properties?.address || properties?.postal_code || properties?.post_office) && (
-                      <div className="flex gap-2 justify-between">
+                    {address && (
+                      <div className="flex flex-wrap items-start gap-2 justify-between">
                         <address className="text-sm text-gray-900 not-italic flex flex-col leading-5 ">
                           {properties?.address}
                           <span>
@@ -92,6 +122,7 @@ export default function LocationDetails({
                             {properties?.post_office}
                           </span>
                         </address>
+                        <CopyAddressButton address={address} />
                       </div>
                     )}
                   </div>
@@ -183,6 +214,12 @@ export default function LocationDetails({
                               <p>
                                 {[field.value[1], field.value[2]].filter(Boolean).join(", ")}
                               </p>
+                            )}
+                            {field.value.slice(0, 3).some((part) => part.trim()) && (
+                              <CopyAddressButton address={[
+                                field.value[0]?.trim(),
+                                field.value.slice(1, 3).map((part) => part.trim()).filter(Boolean).join(" "),
+                              ].filter(Boolean).join(", ")} />
                             )}
                           </div>
                         ) : field.field_type === "opening_hours" ? (

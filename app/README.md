@@ -67,7 +67,9 @@ Run the focused localization regression checks with `npx tsx --test scripts/mate
 
 Map popups and chat location details use the selected FI/EN locale for the additional-details controls, opening-status labels, and structured weekdays. Opening-status calculations are unchanged.
 
-Run the focused location-details regression checks with `npx tsx --tsconfig scripts/tsconfig.json --test scripts/location-details.test.ts`.
+Collection-spot addresses and structured address fields include a Copy address button when an address is available. It copies the street address and available postal code and city; success and failure notifications follow the selected locale. Clipboard access requires a secure context (HTTPS or localhost) and browser permission. If copying is blocked, the address remains visible for manual copying.
+
+Run the focused location-details regression checks with `npx tsx --tsconfig scripts/tsconfig.json --test scripts/location-details.test.tsx`.
 
 ### Use-case usage analytics
 
