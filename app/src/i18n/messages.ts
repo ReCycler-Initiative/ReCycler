@@ -914,6 +914,14 @@ const baseFi = {
     openInGoogleMaps: "Avaa Google Mapsissa",
     distanceAway: "{distance} päässä",
     additionalDetails: "Lisätiedot",
+    showDetails: "Näytä",
+    hideDetails: "Piilota",
+    openNow: "Auki nyt",
+    closingSoon: "Sulkeutuu pian",
+    closed: "Suljettu",
+    weekdays: {
+      ma: "Ma", ti: "Ti", ke: "Ke", to: "To", pe: "Pe", la: "La", su: "Su",
+    },
   },
   pricingPlans: [
     {
@@ -1925,6 +1933,14 @@ const baseEn = {
     openInGoogleMaps: "Open in Google Maps",
     distanceAway: "{distance} away",
     additionalDetails: "Additional details",
+    showDetails: "Show",
+    hideDetails: "Hide",
+    openNow: "Open now",
+    closingSoon: "Closing soon",
+    closed: "Closed",
+    weekdays: {
+      ma: "Mon", ti: "Tue", ke: "Wed", to: "Thu", pe: "Fri", la: "Sat", su: "Sun",
+    },
   },
   pricingPlans: [
     {

@@ -116,7 +116,7 @@ export default function LocationDetails({
                       <ul className="text-sm leading-6 list-disc columns-2">
                         {localizeMaterials(parseFeatureMaterials(properties?.materials), locale)
                           .sort((a: Material, b: Material) =>
-                            a.name.localeCompare(b.name)
+                            a.name.localeCompare(b.name, locale)
                           )
                           .map((material: Material) => (
                             <li key={material.code} className="ml-4">
@@ -138,8 +138,8 @@ export default function LocationDetails({
                     <details className="border-b group">
                       <summary className="list-none cursor-pointer px-3 py-3 text-xs font-medium text-muted-foreground flex items-center justify-between">
                         <span>{messages.mapPopup.additionalDetails}</span>
-                        <span className="text-[11px] text-gray-500 group-open:hidden">Näytä</span>
-                        <span className="text-[11px] text-gray-500 hidden group-open:inline">Piilota</span>
+                        <span className="text-[11px] text-gray-500 group-open:hidden">{messages.mapPopup.showDetails}</span>
+                        <span className="text-[11px] text-gray-500 hidden group-open:inline">{messages.mapPopup.hideDetails}</span>
                       </summary>
                       <div className="px-3 pb-3">{descriptionContent}</div>
                     </details>
@@ -151,9 +151,9 @@ export default function LocationDetails({
                     const status = getOpenStatus(ohField.value);
                     if (status === null) return null;
                     const cfg = {
-                      open: { dot: "bg-green-500", text: "text-green-700", bg: "bg-green-50", label: "Auki nyt" },
-                      closing_soon: { dot: "bg-orange-400", text: "text-orange-700", bg: "bg-orange-50", label: "Sulkeutuu pian" },
-                      closed: { dot: "bg-gray-400", text: "text-gray-500", bg: "bg-gray-50", label: "Suljettu" },
+                      open: { dot: "bg-green-500", text: "text-green-700", bg: "bg-green-50", label: messages.mapPopup.openNow },
+                      closing_soon: { dot: "bg-orange-400", text: "text-orange-700", bg: "bg-orange-50", label: messages.mapPopup.closingSoon },
+                      closed: { dot: "bg-gray-400", text: "text-gray-500", bg: "bg-gray-50", label: messages.mapPopup.closed },
                     }[status];
                     return (
                       <div className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 border-b ${cfg.text} ${cfg.bg}`}>
@@ -171,7 +171,7 @@ export default function LocationDetails({
                         {field.field_type === "multi_select" ? (
                           <ul className="text-sm leading-6 list-disc columns-2">
                             {[...field.value]
-                              .sort((a, b) => a.localeCompare(b, "fi"))
+                              .sort((a, b) => a.localeCompare(b, locale))
                               .map((v) => (
                                 <li key={v} className="ml-4">{localizeMaterialNameCandidate(v, locale)}</li>
                               ))}
@@ -188,10 +188,7 @@ export default function LocationDetails({
                         ) : field.field_type === "opening_hours" ? (
                           <div className="text-sm space-y-0.5">
                             {(() => {
-                              const DAY_LABELS: Record<string, string> = {
-                                ma: "Ma", ti: "Ti", ke: "Ke", to: "To", pe: "Pe", la: "La", su: "Su",
-                              };
-                              const DAY_ORDER = ["ma","ti","ke","to","pe","la","su"];
+                              const DAY_ORDER = ["ma","ti","ke","to","pe","la","su"] as const;
                               const parsed = field.value.reduce<Record<string, string | null>>((acc, raw) => {
                                 const parts = raw.split("|");
                                 if (parts.length === 2 && parts[1] === "closed") acc[parts[0]] = null;
@@ -200,8 +197,8 @@ export default function LocationDetails({
                               }, {});
                               return DAY_ORDER.filter((k) => k in parsed).map((k) => (
                                 <div key={k} className="flex gap-2">
-                                  <span className="w-6 shrink-0 text-muted-foreground">{DAY_LABELS[k]}</span>
-                                  <span>{parsed[k] ?? "Suljettu"}</span>
+                                  <span className="w-6 shrink-0 text-muted-foreground">{messages.mapPopup.weekdays[k]}</span>
+                                  <span>{parsed[k] ?? messages.mapPopup.closed}</span>
                                 </div>
                               ));
                             })()}
