@@ -9,14 +9,14 @@ import { ChevronDown, Map as MapIcon, MapPin } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import Link from "next/link";
 import { useState } from "react";
-import Map, { Marker } from "react-map-gl";
+import Map, { Marker, NavigationControl } from "react-map-gl";
 
 // Mapbox positions markers with its stylesheet (.mapboxgl-marker). Set the
 // same here so they stay on the map even if the stylesheet of this lazily
 // loaded component arrives late.
 const MARKER_STYLE = { position: "absolute", top: 0, left: 0 } as const;
 
-// Non-interactive map preview and a list of the locations the chat found.
+// Small map and a list of the locations the chat found.
 // A list item expands to show the location's details; its button opens the
 // location on the full map.
 // Loaded with next/dynamic (ssr: false) because mapbox-gl needs the browser.
@@ -62,9 +62,15 @@ export default function ChatMapPreview({
           mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
           mapStyle={process.env.NEXT_PUBLIC_MAPBOX_STYLE_DETAIL}
           initialViewState={initialViewState}
-          interactive={false}
+          // Pan and zoom, but leave the mouse wheel to scroll the page and
+          // skip rotation and pitch, which only confuse on a small map.
+          scrollZoom={false}
+          dragRotate={false}
+          touchPitch={false}
+          pitchWithRotate={false}
           attributionControl={false}
         >
+          <NavigationControl position="top-right" showCompass={false} />
           {locations.map((location, index) => (
             <Marker
               key={location.id}
