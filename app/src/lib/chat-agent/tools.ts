@@ -4,7 +4,8 @@ import { z } from "zod";
 import type { MultiSelectField, TrainingMaterial } from "./context";
 
 const CHUNK_MAX_CHARS = 800;
-const SEARCH_RESULT_LIMIT = 5;
+const SEARCH_RESULTS_PER_QUERY = 3;
+const SEARCH_RESULT_LIMIT = 6;
 // Finnish words inflect heavily ("paristo", "paristot", "paristoja"), so match
 // on a short prefix of each query term instead of the whole word.
 const TERM_PREFIX_LENGTH = 5;
@@ -47,9 +48,14 @@ function searchChunks(chunks: Chunk[], query: string): Chunk[] {
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, SEARCH_RESULT_LIMIT)
+    .slice(0, SEARCH_RESULTS_PER_QUERY)
     .map(({ chunk }) => chunk);
 }
+
+// Tools that take everything they need in one call. The agent removes them
+// after the first call, so the model cannot browse choices or rephrase
+// searches step after step.
+export const SINGLE_CALL_TOOLS = ["get_choice_info", "search_training_materials"];
 
 export function createChatTools({
   multiSelectFields,
@@ -68,24 +74,29 @@ export function createChatTools({
       get_choice_info: tool({
         strict: true,
         description:
-          "Get the detailed description of a multi-select field choice (e.g. what is accepted, how to prepare it). Only choices listed as having details have any. Call once per choice; the result does not change.",
+          "Get the detailed descriptions (e.g. prices, what is accepted, how to prepare) of multi-select field choices. Pass every choice you need in one call: the tool can only be called once per answer. Only choices listed as having details have any.",
         inputSchema: z.object({
-          fieldId: z.string().describe("Field id exactly as listed in the instructions."),
-          choice: z.string().describe("Choice exactly as listed in the instructions."),
+          choices: z
+            .array(z.string())
+            .describe("All choices to look up, exactly as listed in the instructions."),
         }),
-        // Unknown inputs get a plain answer instead of a thrown error: on an
+        // Unknown choices get a plain answer instead of a thrown error: on an
         // error the model tends to retry the same call over and over.
-        execute: async ({ fieldId, choice }) => {
-          const field = multiSelectFields.find((f) => f.id === fieldId);
-          const matchedChoice = field?.choices.find(
-            (c) => normalizeMaterialText(c) === normalizeMaterialText(choice)
-          );
-          const info = matchedChoice && field?.choiceInfo[matchedChoice]?.trim();
-          if (!info) {
-            return `No details exist for "${choice}". Do not look it up again; answer without them.`;
-          }
+        execute: async ({ choices }) => {
+          const sections = choices.map((choice) => {
+            const details = multiSelectFields.flatMap((field) => {
+              const matchedChoice = field.choices.find(
+                (c) => normalizeMaterialText(c) === normalizeMaterialText(choice)
+              );
+              const info = matchedChoice && field.choiceInfo[matchedChoice]?.trim();
+              return info ? [info] : [];
+            });
+            return details.length > 0
+              ? `"${choice}":\n${details.join("\n")}`
+              : `"${choice}": no details exist.`;
+          });
 
-          return `Details for "${matchedChoice}" (tell the user only what is stated here, do not add anything):\n${info}`;
+          return `Tell the user only what is stated here about these choices, do not add anything.\n\n${sections.join("\n\n")}`;
         },
       }),
     }),
@@ -93,13 +104,18 @@ export function createChatTools({
       search_training_materials: tool({
         strict: true,
         description:
-          "Keyword search over the use case's instruction and background materials. Use for questions about rules, accepted items, opening times or anything not covered by the instructions. Query with a few key words in the language of the materials.",
+          "Keyword search over the use case's instruction and background materials. Use for questions about rules, accepted items, opening times or anything not covered by the instructions. Pass every search you need in one call: the tool can only be called once per answer.",
         inputSchema: z.object({
-          query: z.string().describe("A few key words, e.g. 'paristot palautus'."),
+          queries: z
+            .array(z.string())
+            .describe("1-3 searches of a few key words each, in the language of the materials, e.g. 'paristot palautus'."),
         }),
-        execute: async ({ query }) => {
-          const results = searchChunks(chunks, query);
-          if (results.length === 0) return "No matching passages found.";
+        execute: async ({ queries }) => {
+          const results = [...new Set(queries.flatMap((query) => searchChunks(chunks, query)))].slice(
+            0,
+            SEARCH_RESULT_LIMIT
+          );
+          if (results.length === 0) return "No matching passages found. Answer without them.";
           return results.map((r) => `[${r.filename}]\n${r.text}`).join("\n\n---\n\n");
         },
       }),

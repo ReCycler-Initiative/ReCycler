@@ -118,8 +118,8 @@ export function buildInstructions({
           : ""),
     hasChoiceInfo &&
       t(
-        "When the user asks about a choice that has details, or you select such a choice, fetch its details with get_choice_info. Answer based on those details only: do not add details of your own about that choice. Add a preparationTips entry (materialName = the choice EXACTLY as listed) for each selected choice that has details.",
-        "Kun käyttäjä kysyy vaihtoehdosta jolla on lisätietoja, tai valitset sellaisen, hae lisätiedot get_choice_info-työkalulla. Vastaa vain niiden perusteella: älä lisää omia tietojasi kyseisestä vaihtoehdosta. Lisää preparationTips-listaan vihje (materialName = vaihtoehto TÄSMÄLLEEN kuten listattu) jokaiselle valitulle vaihtoehdolle jolla on lisätietoja."
+        "When the user asks about a choice that has details, or you select such choices, fetch the details of all of them with a single get_choice_info call. Answer based on those details only: do not add details of your own about that choice. Add a preparationTips entry (materialName = the choice EXACTLY as listed) for each selected choice that has details.",
+        "Kun käyttäjä kysyy vaihtoehdosta jolla on lisätietoja, tai valitset sellaisia, hae kaikkien lisätiedot yhdellä get_choice_info-kutsulla. Vastaa vain niiden perusteella: älä lisää omia tietojasi kyseisestä vaihtoehdosta. Lisää preparationTips-listaan vihje (materialName = vaihtoehto TÄSMÄLLEEN kuten listattu) jokaiselle valitulle vaihtoehdolle jolla on lisätietoja."
       ),
     hasTrainingSearch &&
       t(

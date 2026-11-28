@@ -1,6 +1,7 @@
 import { openai } from "@ai-sdk/openai";
 import { generateText, ModelMessage, Output, stepCountIs, ToolSet, TypeValidationError } from "ai";
 import { ChatAgentAnswer } from "./schema";
+import { SINGLE_CALL_TOOLS } from "./tools";
 
 export const DEFAULT_MODEL_ID = "gpt-4o-mini";
 const MAX_STEPS = 5;
@@ -61,6 +62,7 @@ export async function runChatAgent({
     stopWhen: stepCountIs(MAX_STEPS),
     // Force a final answer on the last allowed step, or as soon as the model
     // only repeats tool calls it has already made (it already has the results).
+    // Single-call tools are removed once used.
     prepareStep: ({ stepNumber, steps }) => {
       const lastStep = steps.at(-1);
       if (!lastStep || lastStep.toolCalls.length === 0) return undefined;
@@ -76,7 +78,14 @@ export async function runChatAgent({
         forcedFinal = true;
         return { toolChoice: "none" };
       }
-      return undefined;
+
+      const usedSingleCallTools = new Set(
+        steps.flatMap((s) => s.toolCalls.map((call) => call.toolName)).filter((name) => SINGLE_CALL_TOOLS.includes(name))
+      );
+      if (usedSingleCallTools.size === 0) return undefined;
+
+      const activeTools = Object.keys(tools).filter((name) => !usedSingleCallTools.has(name));
+      return activeTools.length > 0 ? { activeTools } : { toolChoice: "none" };
     },
     onStepEnd: (step) => {
       if (!log) return;
