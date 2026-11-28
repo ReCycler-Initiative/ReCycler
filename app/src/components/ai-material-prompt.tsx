@@ -173,10 +173,12 @@ export const AiMaterialPrompt = ({
       if (indices.length) params.set(`field_${fieldId}`, indices.join(","));
     }
     if (selectedTypeIds.length) params.set("types", selectedTypeIds.join(","));
-    // Open the full map on the given location, by default the first one
-    // previewed.
-    const focus = location ?? previewLocations[0];
-    if (focus) params.set("location", focus.id);
+    // Highlight the previewed locations on the full map, and open the given
+    // one (from its own map button).
+    if (previewLocations.length) {
+      params.set("highlight", previewLocations.map((l) => l.id).join(","));
+    }
+    if (location) params.set("location", location.id);
     const query = params.toString();
     return query ? `${resultsBaseHref}?${query}` : resultsBaseHref;
   };

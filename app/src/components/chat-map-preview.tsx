@@ -5,16 +5,12 @@ import { formatDistance } from "@/lib/format-distance";
 import { ChatLocation } from "@/types";
 import LocationDetails from "@/components/map/location-details";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, Map as MapIcon, MapPin } from "lucide-react";
+import { MARKER_STYLE, NumberedPin } from "@/components/map/numbered-pin";
+import { ChevronDown, Map as MapIcon } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import Link from "next/link";
 import { useState } from "react";
 import Map, { Marker, NavigationControl } from "react-map-gl";
-
-// Mapbox positions markers with its stylesheet (.mapboxgl-marker). Set the
-// same here so they stay on the map even if the stylesheet of this lazily
-// loaded component arrives late.
-const MARKER_STYLE = { position: "absolute", top: 0, left: 0 } as const;
 
 // Small map and a list of the locations the chat found.
 // A list item expands to show the location's details; its button opens the
@@ -79,12 +75,7 @@ export default function ChatMapPreview({
               anchor="bottom"
               style={MARKER_STYLE}
             >
-              <div className="flex flex-col items-center">
-                <span className="mb-0.5 rounded-full bg-black px-1.5 text-[10px] font-semibold text-white">
-                  {index + 1}
-                </span>
-                <MapPin className="h-6 w-6 fill-black text-white" />
-              </div>
+              <NumberedPin number={index + 1} />
             </Marker>
           ))}
           {user && (

@@ -19,6 +19,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { getLocalizedMaterialName } from "@/lib/material-translations";
 import { resolveUseCaseMapSettings } from "@/lib/map-settings";
 import LocationDetails from "./location-details";
+import { BADGE_OFFSET, MARKER_STYLE, NumberedPin } from "./numbered-pin";
 import { getOpenStatus, parseFeatureFields, parseFeatureMaterials } from "./location-feature";
 import {
   usePathname,
@@ -40,6 +41,7 @@ import Map, {
   LineLayer,
   MapboxGeoJSONFeature,
   MapRef,
+  Marker,
   NavigationControl,
   Popup,
   ScaleControl,
@@ -580,9 +582,22 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
   const locationParam = searchParams.get("location");
   const focusedLocation = useRef<string | null>(null);
 
+  // ?highlight=<id>,<id> (from the chat): the locations the chat found, drawn
+  // numbered on top of all the others, even if the filters would hide them.
+  const highlightParam = searchParams.get("highlight") ?? "";
+  const fittedHighlight = useRef<string | null>(null);
+  const highlightedFeatures = useMemo(() => {
+    if (!geoJson || !highlightParam) return [];
+    return highlightParam.split(",").flatMap((id) => {
+      // Collection spot ids are numbers, use case location ids strings.
+      const feature = geoJson.features.find((f) => String(f.properties?.id) === id);
+      return feature?.geometry.type === "Point" ? [feature as GeoJSON.Feature<GeoJSON.Point>] : [];
+    });
+  }, [geoJson, highlightParam]);
+
   // Track whether we've issued the first programmatic trigger
-  // first camera ease only; skipped when a location is opened from the link
-  const initialGeolocate = useRef(!locationParam);
+  // first camera ease only; skipped when the chat link sets the view
+  const initialGeolocate = useRef(!locationParam && !highlightParam);
 
   const onMapLoad = useCallback(() => {
     const map = mapRef.current!;
@@ -634,6 +649,28 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
     setDetails({ feature: feature as unknown as MapboxGeoJSONFeature, longitude, latitude });
     mapRef.current?.easeTo({ center: [longitude, latitude], zoom: 15, duration: 800 });
   }, [geoJson, locationParam, mapLoaded]);
+
+  // Fit the highlighted locations into view (unless one is opened above).
+  useEffect(() => {
+    if (!mapLoaded || locationParam || highlightedFeatures.length === 0) return;
+    if (fittedHighlight.current === highlightParam) return;
+    fittedHighlight.current = highlightParam;
+
+    const coordinates = highlightedFeatures.map((f) => f.geometry.coordinates);
+    if (coordinates.length === 1) {
+      mapRef.current?.easeTo({ center: coordinates[0] as [number, number], zoom: 15, duration: 800 });
+      return;
+    }
+    const lngs = coordinates.map(([lng]) => lng);
+    const lats = coordinates.map(([, lat]) => lat);
+    mapRef.current?.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 80, maxZoom: 15, duration: 800 }
+    );
+  }, [highlightParam, highlightedFeatures, locationParam, mapLoaded]);
 
   // Camera: do a single initial ease to user position, then let GeolocateControl own the camera
   const handleGeolocateChange = useCallback((position: GeolocationPosition) => {
@@ -794,6 +831,32 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
                 </>
               )}
               <CollectionPointIcon iconUrl={resolvedMapSettings.marker_icon_url} />
+              {highlightedFeatures.map((feature, index) => {
+                const [longitude, latitude] = feature.geometry.coordinates;
+                return (
+                  <Marker
+                    key={String(feature.properties?.id)}
+                    longitude={longitude}
+                    latitude={latitude}
+                    anchor="center"
+                    offset={BADGE_OFFSET}
+                    style={MARKER_STYLE}
+                    onClick={(e) => {
+                      // Do not let the map's own click handler close it again.
+                      e.originalEvent.stopPropagation();
+                      setDetails({
+                        feature: feature as unknown as MapboxGeoJSONFeature,
+                        longitude,
+                        latitude,
+                      });
+                    }}
+                  >
+                    <div className="cursor-pointer">
+                      <NumberedPin number={index + 1} badgeOnly />
+                    </div>
+                  </Marker>
+                );
+              })}
               {details && (
                 <Popup
                   key={new Date().getTime()}
