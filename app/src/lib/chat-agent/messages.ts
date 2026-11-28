@@ -3,6 +3,19 @@ import { ModelMessage } from "ai";
 
 const HISTORY_LIMIT = 10;
 
+// The chat was just opened and the assistant greets first. The agent gets no
+// tools then: with only the synthetic opening turn it tends to look things up
+// for no reason.
+export const isOpeningGreeting = ({
+  history,
+  message,
+  imageBase64,
+}: {
+  history: unknown[];
+  message: string;
+  imageBase64?: string;
+}) => history.length === 0 && !message && !imageBase64;
+
 export function buildMessages({
   history,
   message,

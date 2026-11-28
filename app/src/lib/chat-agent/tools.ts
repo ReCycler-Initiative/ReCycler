@@ -1,7 +1,9 @@
 import { normalizeMaterialText } from "@/lib/material-translations";
 import { tool } from "ai";
 import { z } from "zod";
+import type { ChatLocation } from "@/types";
 import type { MultiSelectField, TrainingMaterial } from "./context";
+import type { LocationFinder } from "./location-search";
 
 const CHUNK_MAX_CHARS = 800;
 const SEARCH_RESULTS_PER_QUERY = 3;
@@ -55,15 +57,44 @@ function searchChunks(chunks: Chunk[], query: string): Chunk[] {
 // Tools that take everything they need in one call. The agent removes them
 // after the first call, so the model cannot browse choices or rephrase
 // searches step after step.
-export const SINGLE_CALL_TOOLS = ["get_choice_info", "search_training_materials"];
+export const SINGLE_CALL_TOOLS = [
+  "get_choice_info",
+  "search_training_materials",
+  "find_locations",
+  "find_nearest_locations",
+];
+
+const describeLocation = (location: ChatLocation) =>
+  [
+    `id: ${location.id}`,
+    `name: ${location.name}`,
+    location.typeName && `type: ${location.typeName}`,
+    location.address && `address: ${location.address}`,
+    location.distanceMeters !== undefined && `distance: ${location.distanceMeters} m`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 export function createChatTools({
   multiSelectFields,
   trainingMaterials,
+  locationFinder,
+  foundLocations,
 }: {
   multiSelectFields: MultiSelectField[];
   trainingMaterials: TrainingMaterial[];
+  locationFinder: LocationFinder;
+  // Every location a tool returned, by id. Only these can be shown to the
+  // user, so the model cannot invent a location.
+  foundLocations: Map<string, ChatLocation>;
 }) {
+  const reportLocations = (locations: ChatLocation[]) => {
+    locations.forEach((location) => foundLocations.set(location.id, location));
+    return locations.length > 0
+      ? `Put the ids of the locations to show in locationIds, best first. The user sees them listed with these addresses and distances under your reply, so write one short sentence and do not repeat addresses or distances.\n${locations.map(describeLocation).join("\n")}`
+      : "No matching locations found. Tell the user; do not guess a location or address.";
+  };
+
   const chunks = chunkTrainingMaterials(trainingMaterials);
   const hasChoiceInfo = multiSelectFields.some((f) =>
     f.choices.some((choice) => f.choiceInfo[choice]?.trim())
@@ -119,6 +150,34 @@ export function createChatTools({
           return results.map((r) => `[${r.filename}]\n${r.text}`).join("\n\n---\n\n");
         },
       }),
+    }),
+    find_locations: tool({
+      strict: true,
+      description:
+        "Find specific locations (collection points, shops, stations…) of this service by name or street address, e.g. when the user asks where a named place is or what is on a street. Pass every search in one call: the tool can only be called once per answer.",
+      inputSchema: z.object({
+        queries: z
+          .array(z.string())
+          .describe("1-3 searches: a location name or street address, e.g. 'Rinki-ekopiste Kaleva'."),
+      }),
+      execute: async ({ queries }) => reportLocations(await locationFinder.search(queries)),
+    }),
+    find_nearest_locations: tool({
+      strict: true,
+      description:
+        "Find the locations nearest to the user, optionally only those offering given field choices or material categories (e.g. the nearest point that accepts batteries). The tool can only be called once per answer.",
+      inputSchema: z.object({
+        choices: z
+          .array(z.string())
+          .describe("Field choices or material categories the location must offer, exactly as listed in the instructions. Empty for any location."),
+      }),
+      execute: async ({ choices }) => {
+        const locations = await locationFinder.nearest(choices);
+        if (locations === null) {
+          return "The user's location is unknown. Set needsUserLocation to true and ask the user to share their location; do not guess.";
+        }
+        return reportLocations(locations);
+      },
     }),
   };
 }

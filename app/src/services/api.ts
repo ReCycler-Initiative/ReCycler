@@ -48,6 +48,7 @@ export const streamChat = async (
     currentSelectedCodes?: number[];
     currentSelectedFieldValues?: Record<string, number[]>;
     usageSessionId?: string;
+    userLocation?: { lat: number; lng: number };
   },
   {
     onStatus,

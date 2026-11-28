@@ -127,6 +127,10 @@ export function buildInstructions({
         "Käyttötapauksella on ohje- ja taustamateriaaleja. Hae niistä search_training_materials-työkalulla ennen kuin vastaat niitä koskeviin kysymyksiin."
       ),
     t(
+      "If the user asks where a specific location is (by name or street), use find_locations. If they ask for the nearest location (optionally one that accepts something), use find_nearest_locations with the matching field choices or material categories. Put the ids of the locations to show in locationIds, best first. They are listed with addresses and distances under your reply and shown on a map automatically, so the reply is one short introductory sentence that does not repeat them. Only state facts the tools returned. Do not ask for the user's location unless they ask for the nearest place.",
+      "Jos käyttäjä kysyy, missä tietty kohde on (nimellä tai kadulla), käytä find_locations-työkalua. Jos hän kysyy lähintä kohdetta (mahdollisesti sellaista joka ottaa vastaan jotain), käytä find_nearest_locations-työkalua sopivilla kenttävalinnoilla tai materiaalikategorioilla. Laita näytettävien kohteiden id:t locationIds-listaan parhaasta alkaen. Ne näytetään automaattisesti vastauksesi alla listana osoitteineen ja etäisyyksineen sekä kartalla, joten vastaus on yksi lyhyt johdantolause, joka ei toista niitä. Kerro vain työkalujen palauttamia tietoja. Älä kysy käyttäjän sijaintia, ellei hän kysy lähintä paikkaa."
+    ),
+    t(
       "preparationTips must contain one tip for each materialNames category.",
       "preparationTips sisältää vihjeen jokaiselle materialNames-kategorialle"
     ),

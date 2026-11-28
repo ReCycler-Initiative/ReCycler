@@ -5,20 +5,23 @@ import { getCategoryIcon } from "@/components/category-icon";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { localizeMaterialNameCandidate } from "@/lib/material-translations";
 import { getFields, getMaterials, streamChat } from "@/services/api";
-import { Material } from "@/types";
+import { ChatLocation, Material } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Camera,
+  LocateFixed,
   Mic,
   MicOff,
   RecycleIcon,
   SendHorizonal,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { formatDistance } from "@/lib/format-distance";
 import { getUsageSessionId } from "@/lib/usage-analytics";
 import { getNameIconEntry, hexToRgba, iconMap } from "./materials";
 import { Button } from "./ui/button";
@@ -28,7 +31,12 @@ type Message = {
   role: "user" | "assistant";
   content: string;
   imagePreview?: string;
+  locations?: ChatLocation[];
+  needsUserLocation?: boolean;
 };
+type UserLocation = { lat: number; lng: number };
+
+const ChatMapPreview = dynamic(() => import("./chat-map-preview"), { ssr: false });
 type CartMaterial = Material & { baseHex?: string; icon?: React.ReactNode };
 type PendingImage = { base64: string; mimeType: string; previewUrl: string };
 
@@ -66,6 +74,12 @@ export const AiMaterialPrompt = ({
   // (tool name) before any text has arrived.
   const [streamingReply, setStreamingReply] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  // Shared only after the user presses "use my location"; sent with each
+  // following request.
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [locationDenied, setLocationDenied] = useState(false);
+  // Locations found in the latest answer, previewed above the selections.
+  const [previewLocations, setPreviewLocations] = useState<ChatLocation[]>([]);
   const [preparationTips, setPreparationTips] = useState<
     { materialName: string; tip: string }[]
   >([]);
@@ -149,13 +163,17 @@ export const AiMaterialPrompt = ({
 
   const resultsBaseHref = resultsBasePath ?? "/recycler/results";
 
-  const buildResultsHref = () => {
+  const buildResultsHref = (location?: ChatLocation) => {
     const params = new URLSearchParams();
     if (selectedCodes.length) params.set("materials", selectedCodes.join(","));
     for (const [fieldId, indices] of Object.entries(selectedFieldValues)) {
       if (indices.length) params.set(`field_${fieldId}`, indices.join(","));
     }
     if (selectedTypeIds.length) params.set("types", selectedTypeIds.join(","));
+    // Open the full map on the given location, by default the first one
+    // previewed.
+    const focus = location ?? previewLocations[0];
+    if (focus) params.set("location", focus.id);
     const query = params.toString();
     return query ? `${resultsBaseHref}?${query}` : resultsBaseHref;
   };
@@ -378,36 +396,38 @@ export const AiMaterialPrompt = ({
     stopCamera();
   };
 
-  const sendMessage = async (e?: FormEvent) => {
-    e?.preventDefault();
-    const text = input.trim();
-    if ((!text && !pendingImage) || loading) return;
-
-    const userMessage: Message = {
-      role: "user",
-      content: text || "📷 Kuva",
-      imagePreview: pendingImage?.previewUrl,
-    };
-    const newMessages: Message[] = [...messages, userMessage];
-    setMessages(newMessages);
-    setInput("");
-    const imageToSend = pendingImage;
-    setPendingImage(null);
+  // Sends `text` with the earlier `history`; `shown` is the conversation
+  // displayed while the answer streams in.
+  const ask = async ({
+    text,
+    image,
+    history,
+    shown,
+    location,
+  }: {
+    text: string;
+    image?: PendingImage | null;
+    history: Message[];
+    shown: Message[];
+    location: UserLocation | null;
+  }) => {
+    setMessages(shown);
     setLoading(true);
 
     try {
       const res = await streamChat(
         {
           message: text,
-          history: messages,
-          imageBase64: imageToSend?.base64,
-          imageMimeType: imageToSend?.mimeType,
+          history,
+          imageBase64: image?.base64,
+          imageMimeType: image?.mimeType,
           organizationId,
           useCaseId,
           locale,
           currentSelectedCodes: selectedCodesRef.current,
           currentSelectedFieldValues: selectedFieldValuesRef.current,
           usageSessionId: getUsageSessionId(),
+          userLocation: location ?? undefined,
         },
         {
           onStatus: setStatus,
@@ -417,7 +437,16 @@ export const AiMaterialPrompt = ({
           },
         }
       );
-      setMessages([...newMessages, { role: "assistant", content: res.reply }]);
+      setMessages([
+        ...shown,
+        {
+          role: "assistant",
+          content: res.reply,
+          locations: res.locations,
+          needsUserLocation: res.needsUserLocation,
+        },
+      ]);
+      setPreviewLocations(res.locations);
       onSelectedCodesChange(res.suggestedCodes);
       if (onSelectedFieldValuesChange) {
         onSelectedFieldValuesChange(res.suggestedFieldValues ?? {});
@@ -425,7 +454,7 @@ export const AiMaterialPrompt = ({
       setPreparationTips(res.preparationTips);
     } catch {
       setMessages([
-        ...newMessages,
+        ...shown,
         {
           role: "assistant",
           content: dictionary.materials.errorFallback,
@@ -436,6 +465,58 @@ export const AiMaterialPrompt = ({
       setStatus(null);
       setLoading(false);
     }
+  };
+
+  const sendMessage = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const text = input.trim();
+    if ((!text && !pendingImage) || loading) return;
+
+    const userMessage: Message = {
+      role: "user",
+      content: text || "📷 Kuva",
+      imagePreview: pendingImage?.previewUrl,
+    };
+    setInput("");
+    const imageToSend = pendingImage;
+    setPendingImage(null);
+    await ask({
+      text,
+      image: imageToSend,
+      history: messages,
+      shown: [...messages, userMessage],
+      location: userLocation,
+    });
+  };
+
+  // Asks the browser for the user's position (only when they press the
+  // button), then asks the question that needed it again, replacing the
+  // answer that asked for the location.
+  const shareLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationDenied(true);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setUserLocation(location);
+        setLocationDenied(false);
+
+        let questionIndex = messages.length - 1;
+        while (questionIndex >= 0 && messages[questionIndex].role !== "user") questionIndex--;
+        if (questionIndex < 0) return;
+        const question = messages[questionIndex];
+        ask({
+          text: question.content === "📷 Kuva" ? "" : question.content,
+          history: messages.slice(0, questionIndex),
+          shown: messages.slice(0, questionIndex + 1),
+          location,
+        });
+      },
+      () => setLocationDenied(true),
+      { timeout: 10000, maximumAge: 5 * 60 * 1000 }
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -478,7 +559,7 @@ export const AiMaterialPrompt = ({
         {messages.map((msg, i) => (
           <div
             key={i}
-            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+            className={`flex flex-col gap-2 ${msg.role === "user" ? "items-end" : "items-start"}`}
           >
             <div
               className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed flex flex-col gap-2 ${
@@ -498,7 +579,30 @@ export const AiMaterialPrompt = ({
                 />
               )}
               {msg.content !== "📷 Kuva" && <span>{msg.content}</span>}
+              {msg.locations && msg.locations.length > 0 && (
+                <ol className="list-decimal pl-5 space-y-1">
+                  {msg.locations.map((location) => (
+                    <li key={location.id}>
+                      <span className="font-medium">{location.name}</span>
+                      {location.address && `, ${location.address}`}
+                      {location.distanceMeters !== undefined &&
+                        ` (${formatDistance(location.distanceMeters, locale)})`}
+                    </li>
+                  ))}
+                </ol>
+              )}
             </div>
+            {msg.needsUserLocation && i === messages.length - 1 && !loading && (
+              <div className="flex flex-col gap-1 max-w-[82%]">
+                <Button type="button" variant="outline" size="sm" className="self-start" onClick={shareLocation}>
+                  <LocateFixed className="mr-1.5 h-4 w-4" />
+                  {dictionary.materials.useMyLocation}
+                </Button>
+                {locationDenied && (
+                  <p className="text-xs text-gray-500">{dictionary.materials.locationDenied}</p>
+                )}
+              </div>
+            )}
           </div>
         ))}
 
@@ -523,6 +627,9 @@ export const AiMaterialPrompt = ({
               )}
               {status === "search_training_materials" && (
                 <span className="text-xs text-gray-500">{dictionary.materials.statusSearching}</span>
+              )}
+              {(status === "find_locations" || status === "find_nearest_locations") && (
+                <span className="text-xs text-gray-500">{dictionary.materials.statusLocations}</span>
               )}
             </div>
           </div>
@@ -620,6 +727,14 @@ export const AiMaterialPrompt = ({
 
       {/* Valitut materiaalit */}
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 flex flex-col gap-3">
+        {previewLocations.length > 0 && (
+          <ChatMapPreview
+            locations={previewLocations}
+            hrefFor={buildResultsHref}
+            onNavigate={onResultsNavigate}
+          />
+        )}
+
         <p className="text-sm font-medium text-gray-700">
           {dictionary.materials.selected} (
           {cartMaterials.length +

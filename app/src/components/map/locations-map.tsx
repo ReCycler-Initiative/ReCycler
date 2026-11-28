@@ -670,8 +670,13 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
 
   const geolocateControlRef = useRef<TGeolocateControl>(null);
 
+  // ?location=<id> (the chat's "open on map" link): open that location.
+  const locationParam = searchParams.get("location");
+  const focusedLocation = useRef<string | null>(null);
+
   // Track whether we've issued the first programmatic trigger
-  const initialGeolocate = useRef(true); // first camera ease only
+  // first camera ease only; skipped when a location is opened from the link
+  const initialGeolocate = useRef(!locationParam);
 
   const onMapLoad = useCallback(() => {
     const map = mapRef.current!;
@@ -711,6 +716,18 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
       window.dispatchEvent(new Event("map-loaded"));
     }
   }, [params.useCaseId, resolvedMapSettings.enable_geolocation, selectedFieldFilters, selectedMaterials]);
+
+  useEffect(() => {
+    if (!mapLoaded || !geoJson || !locationParam || focusedLocation.current === locationParam) return;
+    // Collection spot ids are numbers, use case location ids strings.
+    const feature = geoJson.features.find((f) => String(f.properties?.id) === locationParam);
+    if (!feature || feature.geometry.type !== "Point") return;
+
+    const [longitude, latitude] = feature.geometry.coordinates;
+    focusedLocation.current = locationParam;
+    setDetails({ feature: feature as unknown as MapboxGeoJSONFeature, longitude, latitude });
+    mapRef.current?.easeTo({ center: [longitude, latitude], zoom: 15, duration: 800 });
+  }, [geoJson, locationParam, mapLoaded]);
 
   // Camera: do a single initial ease to user position, then let GeolocateControl own the camera
   const handleGeolocateChange = useCallback((position: GeolocationPosition) => {

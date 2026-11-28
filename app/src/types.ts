@@ -30,11 +30,25 @@ export const LocalizedText = z.object({
 
 export type Modify<T, R> = Omit<T, keyof R> & R;
 
+// A location the chat found for the user (by name/address or as the nearest).
+export type ChatLocation = {
+  id: string;
+  name: string;
+  address: string | null;
+  typeName: string | null;
+  lng: number;
+  lat: number;
+  distanceMeters?: number;
+};
+
 export type ChatResponse = {
   reply: string;
   suggestedCodes: number[];
   suggestedFieldValues: Record<string, number[]>;
   preparationTips: { materialName: string; tip: string }[];
+  locations: ChatLocation[];
+  // The user asked for the nearest locations but their position is unknown.
+  needsUserLocation: boolean;
 };
 
 // /api/chat streams these as newline-delimited JSON. "reply" carries the

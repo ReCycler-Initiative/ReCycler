@@ -29,6 +29,14 @@ export const ChatAgentAnswer = z.object({
       })
     )
     .describe("One tip per entry in materialNames, plus selected choices that have details."),
+  locationIds: z
+    .array(z.string())
+    .describe(
+      "Ids of the locations mentioned in the reply, as returned by find_locations or find_nearest_locations. Empty array if none."
+    ),
+  needsUserLocation: z
+    .boolean()
+    .describe("True only when find_nearest_locations reported that the user's location is unknown."),
 });
 
 export type ChatAgentAnswer = z.infer<typeof ChatAgentAnswer>;

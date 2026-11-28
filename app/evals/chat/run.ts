@@ -2,16 +2,16 @@ import { config } from "dotenv";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_MODEL_ID, runChatAgent, type ChatAgentTrace } from "../../src/lib/chat-agent/agent";
-import { buildMessages } from "../../src/lib/chat-agent/messages";
+import { buildMessages, isOpeningGreeting } from "../../src/lib/chat-agent/messages";
 import { buildInstructions } from "../../src/lib/chat-agent/prompt";
 import { resolveChatAnswer } from "../../src/lib/chat-agent/resolve";
 import { createChatTools } from "../../src/lib/chat-agent/tools";
 import type { MultiSelectField } from "../../src/lib/chat-agent/context";
 import { splitTrainingMaterials } from "../../src/lib/chat-agent/training";
 import { getLocalizedMaterialName, normalizeMaterialText } from "../../src/lib/material-translations";
-import type { ChatResponse } from "../../src/types";
+import type { ChatLocation, ChatResponse } from "../../src/types";
 import { cases, type EvalCase } from "./cases";
-import { materials, useCases } from "./fixtures";
+import { createFixtureLocationFinder, materials, useCases } from "./fixtures";
 import { judgeGroundedness, JUDGE_MODEL_ID } from "./judge";
 
 config({ quiet: true });
@@ -28,6 +28,7 @@ type RunResult = {
   grounded: boolean | null;
   groundedReason?: string;
   toolCalls: string[];
+  locations: string[];
   steps: number;
   tokens: number;
   ms: number;
@@ -95,14 +96,21 @@ function toFieldValues(
 
 async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
   const started = Date.now();
-  const { useCaseInfo, multiSelectFields, trainingMaterials } = useCases[evalCase.useCase ?? "recycling"];
+  const { useCaseInfo, multiSelectFields, trainingMaterials, locations } =
+    useCases[evalCase.useCase ?? "recycling"];
   const { trainingContext, searchableMaterials } = splitTrainingMaterials(trainingMaterials);
   const currentSelectedFieldValues = toFieldValues(evalCase.currentSelections ?? [], multiSelectFields);
 
   let response: ChatResponse;
   let trace: ChatAgentTrace;
   try {
-    const tools = createChatTools({ multiSelectFields, trainingMaterials: searchableMaterials });
+    const foundLocations = new Map<string, ChatLocation>();
+    const tools = createChatTools({
+      multiSelectFields,
+      trainingMaterials: searchableMaterials,
+      locationFinder: createFixtureLocationFinder(locations, evalCase.userLocation),
+      foundLocations,
+    });
     const result = await runChatAgent({
       instructions: buildInstructions({
         locale: evalCase.locale,
@@ -119,7 +127,7 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
         message: evalCase.message,
         locale: evalCase.locale,
       }),
-      tools,
+      tools: isOpeningGreeting({ history: evalCase.history ?? [], message: evalCase.message }) ? {} : tools,
       modelId: model,
       log: false,
     });
@@ -129,6 +137,7 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
       materials,
       multiSelectFields,
       currentSelectedFieldValues,
+      foundLocations,
       locale: evalCase.locale,
     });
   } catch (err) {
@@ -140,6 +149,7 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
       precision: null,
       grounded: null,
       toolCalls: [],
+      locations: [],
       steps: 0,
       tokens: 0,
       ms: Date.now() - started,
@@ -164,6 +174,17 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
     .forEach((name) => failures.push(`unexpected ${name}`));
 
   if (expect.noSelections && selected.length > 0) failures.push(`selected ${selected.join(", ")}`);
+
+  const locationNames = response.locations.map((l) => l.name);
+  (expect.locations ?? [])
+    .filter((name) => !locationNames.includes(name))
+    .forEach((name) => failures.push(`no location ${name}`));
+  if (expect.noLocations && locationNames.length > 0) {
+    failures.push(`locations ${locationNames.join(", ")}`);
+  }
+  if (expect.needsUserLocation !== undefined && response.needsUserLocation !== expect.needsUserLocation) {
+    failures.push(`needsUserLocation ${response.needsUserLocation}`);
+  }
 
   (expect.mustCallTool ?? [])
     .filter((tool) => !toolCalls.includes(tool))
@@ -202,6 +223,7 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
     tokens: (trace.inputTokens ?? 0) + (trace.outputTokens ?? 0),
     ms: Date.now() - started,
     forcedFinal: trace.forcedFinal,
+    locations: locationNames,
     reply: response.reply,
   };
 }

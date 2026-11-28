@@ -13,6 +13,8 @@ export type EvalCase = {
   history?: { role: "user" | "assistant"; content: string }[];
   // Field choices already selected before this message.
   currentSelections?: string[];
+  // Position shared by the user (for nearest-location questions).
+  userLocation?: { lat: number; lng: number };
   // Reason the case is expected to fail. Known failures are reported but left
   // out of the overall pass rate.
   knownFailure?: string;
@@ -24,6 +26,10 @@ export type EvalCase = {
     mustNotCallTool?: string[];
     // Ask the judge whether the reply sticks to what the tools returned.
     grounded?: boolean;
+    // Location names that must be in the response's locations.
+    locations?: string[];
+    noLocations?: boolean;
+    needsUserLocation?: boolean;
   };
 };
 
@@ -180,10 +186,56 @@ export const cases: EvalCase[] = [
     expect: { mustNotCallTool: ["search_training_materials"], grounded: true },
   },
   {
+    id: "repair-fi-nearest-bike-repair",
+    useCase: "repair",
+    locale: "fi",
+    message: "Missä on lähin paikka, jossa korjataan polkupyöriä?",
+    userLocation: { lat: 61.451, lng: 23.845 },
+    expect: { locations: ["Pyöräkorjaamo Ketju"], mustCallTool: ["find_nearest_locations"] },
+  },
+  {
     id: "repair-fi-greeting",
     useCase: "repair",
     locale: "fi",
     message: "Hei!",
     expect: { noSelections: true },
+  },
+
+  // Location search (fixture locations around Tampere).
+  {
+    id: "loc-fi-by-name",
+    locale: "fi",
+    message: "Missä Ekopiste Kaleva on?",
+    expect: { locations: ["Ekopiste Kaleva"], mustCallTool: ["find_locations"], grounded: true },
+  },
+  {
+    id: "loc-en-by-street",
+    locale: "en",
+    message: "Is there a recycling point on Insinöörinkatu?",
+    expect: { locations: ["Ekopiste Hervanta"], mustCallTool: ["find_locations"] },
+  },
+  {
+    // The station also accepts batteries, but the battery point is closer.
+    id: "loc-fi-nearest-batteries",
+    locale: "fi",
+    message: "Mikä on lähin paikka, johon voin viedä paristoja?",
+    userLocation: { lat: 61.503, lng: 23.715 },
+    expect: {
+      locations: ["Paristopiste K-Market Pispala"],
+      mustCallTool: ["find_nearest_locations"],
+      grounded: true,
+    },
+  },
+  {
+    id: "loc-fi-nearest-no-location",
+    locale: "fi",
+    message: "Missä on lähin ekopiste?",
+    expect: { needsUserLocation: true, noLocations: true },
+  },
+  {
+    id: "loc-fi-unknown-place",
+    locale: "fi",
+    message: "Missä on Kierrätyskeskus Mega?",
+    expect: { noLocations: true, grounded: true },
   },
 ];

@@ -1,5 +1,11 @@
 import type { MultiSelectField, TrainingMaterial } from "../../src/lib/chat-agent/context";
-import type { Material } from "../../src/types";
+import {
+  NEAREST_LIMIT,
+  rankBySearchTerms,
+  searchTerms,
+  type LocationFinder,
+} from "../../src/lib/chat-agent/location-search";
+import type { ChatLocation, Material } from "../../src/types";
 
 // Fixed use cases so eval results only change when the agent changes, not
 // when the database does. The material categories are global in the real app
@@ -11,10 +17,14 @@ import type { Material } from "../../src/types";
 // - repair: deliberately different. Two location types, fields unrelated to
 //   the categories, and a small training material kept inline in the prompt.
 
+// A location with the field choices it offers (location_fields in the app).
+type FixtureLocation = Omit<ChatLocation, "distanceMeters"> & { choices: string[] };
+
 export type EvalUseCase = {
   useCaseInfo: { name: string; description: string };
   multiSelectFields: MultiSelectField[];
   trainingMaterials: TrainingMaterial[];
+  locations: FixtureLocation[];
 };
 
 const recyclingInfo = {
@@ -248,17 +258,75 @@ const repairTraining: TrainingMaterial[] = [
   { filename: "ehdot.md", content_text: repairGuide },
 ];
 
+const location = (
+  id: string,
+  name: string,
+  typeName: string,
+  address: string,
+  lat: number,
+  lng: number,
+  choices: string[]
+): FixtureLocation => ({ id, name, typeName, address, lat, lng, choices });
+
+// Around Tampere, so distances between them are realistic.
+const recyclingLocations: FixtureLocation[] = [
+  location("loc-station", "Jäteasema Kierto", "Jäteasema", "Kiertotie 12, 33100 Tampere", 61.48, 23.8, materials.map((m) => m.name)),
+  location("loc-keskusta", "Ekopiste Keskusta", "Ekopiste", "Hämeenkatu 5, 33100 Tampere", 61.4978, 23.761, ["Lasi", "Metalli", "Kartonki", "Muovi"]),
+  location("loc-kaleva", "Ekopiste Kaleva", "Ekopiste", "Kalevantie 20, 33500 Tampere", 61.501, 23.792, ["Lasi", "Metalli", "Kartonki", "Muovi", "Poistotekstiili"]),
+  location("loc-hervanta", "Ekopiste Hervanta", "Ekopiste", "Insinöörinkatu 40, 33720 Tampere", 61.45, 23.85, ["Lasi", "Metalli", "Kartonki"]),
+  location("loc-pispala", "Paristopiste K-Market Pispala", "Paristopiste", "Pispalan valtatie 30, 33250 Tampere", 61.505, 23.71, ["Kannettavat akut ja paristot", "Lamput"]),
+];
+
+const repairLocations: FixtureLocation[] = [
+  location("rep-ketju", "Pyöräkorjaamo Ketju", "Korjaamo", "Satakunnankatu 10, 33100 Tampere", 61.5, 23.757, ["Polkupyörät"]),
+  location("rep-pyorre", "Kodinkonehuolto Pyörre", "Korjaamo", "Tesomankatu 3, 33300 Tampere", 61.5, 23.65, ["Kodinkoneet"]),
+  location("rep-neula", "Ompelimo Neula", "Korjaamo", "Hämeenkatu 20, 33200 Tampere", 61.498, 23.765, ["Vaatteet ja kengät"]),
+  location("rep-vauhti", "Varaosa Vauhti", "Varaosaliike", "Hervannan valtaväylä 5, 33720 Tampere", 61.452, 23.84, ["Pyörän osat", "Kodinkoneiden osat"]),
+];
+
 export const useCases = {
   recycling: {
     useCaseInfo: recyclingInfo,
     multiSelectFields: recyclingFields,
     trainingMaterials: recyclingTraining,
+    locations: recyclingLocations,
   },
   repair: {
     useCaseInfo: repairInfo,
     multiSelectFields: repairFields,
     trainingMaterials: repairTraining,
+    locations: repairLocations,
   },
 } satisfies Record<string, EvalUseCase>;
+
+const distanceMeters = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
+};
+
+// In-memory counterpart of createUseCaseLocationFinder: same ranking for search,
+// great-circle distance for nearest.
+export function createFixtureLocationFinder(
+  locations: FixtureLocation[],
+  userLocation?: { lat: number; lng: number }
+): LocationFinder {
+  const toChatLocation = ({ choices: _choices, ...rest }: FixtureLocation): ChatLocation => rest;
+  return {
+    async search(queries) {
+      return rankBySearchTerms(locations.map(toChatLocation), searchTerms(queries));
+    },
+    async nearest(choices) {
+      if (!userLocation) return null;
+      return locations
+        .filter((l) => choices.length === 0 || choices.some((c) => l.choices.includes(c)))
+        .map((l) => ({ ...toChatLocation(l), distanceMeters: distanceMeters(userLocation, l) }))
+        .sort((a, b) => a.distanceMeters - b.distanceMeters)
+        .slice(0, NEAREST_LIMIT);
+    },
+  };
+}
 
 export type EvalUseCaseId = keyof typeof useCases;

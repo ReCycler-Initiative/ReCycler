@@ -4,7 +4,7 @@ import {
   materialNameMatches,
   normalizeMaterialText,
 } from "@/lib/material-translations";
-import { ChatResponse, Material } from "@/types";
+import { ChatLocation, ChatResponse, Material } from "@/types";
 import type { MultiSelectField } from "./context";
 import { ChatAgentAnswer } from "./schema";
 
@@ -15,12 +15,16 @@ export function resolveChatAnswer({
   materials,
   multiSelectFields,
   currentSelectedFieldValues,
+  foundLocations,
   locale,
 }: {
   answer: ChatAgentAnswer;
   materials: Material[];
   multiSelectFields: MultiSelectField[];
   currentSelectedFieldValues: Record<string, number[]>;
+  // Locations the tools returned; ids the model gives that are not here are
+  // dropped.
+  foundLocations: Map<string, ChatLocation>;
   locale: Locale;
 }): ChatResponse {
   const preparationTips = answer.preparationTips.map((tip) => {
@@ -62,10 +66,17 @@ export function resolveChatAnswer({
     .filter((m) => !selectedFieldChoices.some((choice) => materialNameMatches(m, choice)))
     .map((m) => m.code);
 
+  const locations = [...new Set(answer.locationIds)].flatMap((id) => {
+    const location = foundLocations.get(id);
+    return location ? [location] : [];
+  });
+
   return {
     reply: answer.reply,
     suggestedCodes,
     suggestedFieldValues,
     preparationTips,
+    locations,
+    needsUserLocation: answer.needsUserLocation,
   };
 }

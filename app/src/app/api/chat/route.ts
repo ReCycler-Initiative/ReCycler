@@ -9,13 +9,17 @@ import {
   loadTrainingMaterials,
   loadUseCaseInfo,
 } from "@/lib/chat-agent/context";
-import { buildMessages } from "@/lib/chat-agent/messages";
+import { buildMessages, isOpeningGreeting } from "@/lib/chat-agent/messages";
 import { buildInstructions } from "@/lib/chat-agent/prompt";
+import {
+  createCollectionSpotFinder,
+  createUseCaseLocationFinder,
+} from "@/lib/chat-agent/locations";
 import { resolveChatAnswer } from "@/lib/chat-agent/resolve";
 import { createChatTools } from "@/lib/chat-agent/tools";
 import { splitTrainingMaterials } from "@/lib/chat-agent/training";
 import { classifyChatTopic, recordChatUsage } from "@/lib/usage-analytics-server";
-import { ChatResponse, ChatStreamEvent } from "@/types";
+import { ChatLocation, ChatResponse, ChatStreamEvent } from "@/types";
 
 const ChatRequest = z.object({
   message: z.string().default(""),
@@ -29,6 +33,11 @@ const ChatRequest = z.object({
   currentSelectedCodes: z.array(z.number()).default([]),
   currentSelectedFieldValues: z.record(z.string(), z.array(z.number())).default({}),
   usageSessionId: z.string().optional(),
+  // Shared by the user for nearest-location questions. Used for this request
+  // only, never stored.
+  userLocation: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+    .optional(),
 });
 
 class MissingApiKeyError extends Error {}
@@ -47,6 +56,8 @@ export async function POST(req: NextRequest) {
       suggestedCodes: currentSelectedCodes,
       suggestedFieldValues: currentSelectedFieldValues,
       preparationTips: [],
+      locations: [],
+      needsUserLocation: false,
     };
 
     await recordChatUsage(
@@ -69,7 +80,17 @@ export async function POST(req: NextRequest) {
     ]);
 
     const { trainingContext, searchableMaterials } = splitTrainingMaterials(trainingMaterials);
-    const tools = createChatTools({ multiSelectFields, trainingMaterials: searchableMaterials });
+    const foundLocations = new Map<string, ChatLocation>();
+    const tools = createChatTools({
+      multiSelectFields,
+      trainingMaterials: searchableMaterials,
+      // Without a use case this is the /recycler demo, which shows the
+      // kierrätys.info collection spots.
+      locationFinder: useCaseId
+        ? createUseCaseLocationFinder(useCaseId, request.userLocation)
+        : createCollectionSpotFinder(materials, request.userLocation),
+      foundLocations,
+    });
 
     const instructions = buildInstructions({
       locale,
@@ -96,7 +117,7 @@ export async function POST(req: NextRequest) {
           const { answer } = await runChatAgent({
             instructions,
             messages,
-            tools,
+            tools: isOpeningGreeting(request) ? {} : tools,
             onToolStart: (tool) => send({ type: "status", tool }),
             onReply: (text) => send({ type: "reply", text }),
           });
@@ -107,6 +128,7 @@ export async function POST(req: NextRequest) {
               materials,
               multiSelectFields,
               currentSelectedFieldValues,
+              foundLocations,
               locale,
             }),
           });
