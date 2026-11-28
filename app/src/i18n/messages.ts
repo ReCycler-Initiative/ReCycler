@@ -884,6 +884,26 @@ const baseFi = {
     deleteSuccess: "Kohdetyyppi poistettu",
     deleteFailed: "Kohdetyypin poisto epäonnistui",
     deleteInUse: "Kohdetyyppi on käytössä. Siirrä kohteet ja tietolähteet toiseen tyyppiin ja poista tai siirrä sen kenttäarvot ja kenttäkytkennät ennen poistoa.",
+    guideTitle: "Mitä kohdetyypeillä tehdään?",
+    guideDescription:
+      "Kohdetyyppi kertoo, millaisia kohteita kartalla on ja mitä tietoja niistä kerätään. Jokainen kohde kuuluu yhteen tyyppiin.",
+    guideSteps: [
+      {
+        title: "Luo tyyppi jokaiselle kohdelajille",
+        description:
+          "Esimerkiksi kierrätyspisteet ja myymälät omina tyyppeinään. Kun tyyppejä on useampi, kartan käyttäjä voi suodattaa kohteita tyypin mukaan.",
+      },
+      {
+        title: "Määritä tyypin kentät",
+        description:
+          "Valitse kentät: monivalinta, tekstikenttä, osoite tai aukioloajat. Kenttien arvot näkyvät kohteen tiedoissa kartalla.",
+      },
+      {
+        title: "Rakenna suodattimet monivalinnoilla",
+        description:
+          "Monivalintakentän vaihtoehdoista tulee kartan suodattimia. Vaihtoehdoille voi antaa värin, ikonin ja lisätiedon.",
+      },
+    ],
   },
 };
 
@@ -1728,6 +1748,26 @@ const baseEn = {
     deleteSuccess: "Object type deleted",
     deleteFailed: "Could not delete object type",
     deleteInUse: "This object type is in use. Move its locations and data sources to another type and remove or transfer its field values and field mappings before deleting it.",
+    guideTitle: "What are object types for?",
+    guideDescription:
+      "An object type describes what kind of objects appear on the map and what information is collected about them. Every object belongs to exactly one type.",
+    guideSteps: [
+      {
+        title: "Create a type for each kind of object",
+        description:
+          "For example, recycling points and shops as separate types. With more than one type, map users can filter objects by type.",
+      },
+      {
+        title: "Define the type's fields",
+        description:
+          "Choose the fields: multi-select, text field, address or opening hours. Field values are shown in the object's details on the map.",
+      },
+      {
+        title: "Build filters with multi-selects",
+        description:
+          "The choices of a multi-select field become map filters. Each choice can have a color, an icon and extra info.",
+      },
+    ],
   },
 };
 
