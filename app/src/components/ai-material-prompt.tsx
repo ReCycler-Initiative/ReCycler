@@ -24,7 +24,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { formatDistance } from "@/lib/format-distance";
+import { formatDistance } from "@/lib/distance";
 import { getUsageSessionId } from "@/lib/usage-analytics";
 import { getNameIconEntry, hexToRgba, iconMap } from "./materials";
 import { Button } from "./ui/button";

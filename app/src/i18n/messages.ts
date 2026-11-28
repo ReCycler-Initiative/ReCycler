@@ -854,6 +854,7 @@ const baseFi = {
     openingHours: "Aukioloajat",
     materials: "Materiaalit",
     openInGoogleMaps: "Avaa Google Mapsissa",
+    distanceAway: "{distance} päässä",
     additionalDetails: "Lisätiedot",
   },
   pricingPlans: [
@@ -1787,6 +1788,7 @@ const baseEn = {
     openingHours: "Opening hours",
     materials: "Materials",
     openInGoogleMaps: "Open in Google Maps",
+    distanceAway: "{distance} away",
     additionalDetails: "Additional details",
   },
   pricingPlans: [

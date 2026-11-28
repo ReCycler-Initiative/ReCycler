@@ -5,6 +5,7 @@ import {
   searchTerms,
   type LocationFinder,
 } from "../../src/lib/chat-agent/location-search";
+import { distanceMeters } from "../../src/lib/distance";
 import type { ChatLocation, Material } from "../../src/types";
 
 // Fixed use cases so eval results only change when the agent changes, not
@@ -298,14 +299,6 @@ export const useCases = {
     locations: repairLocations,
   },
 } satisfies Record<string, EvalUseCase>;
-
-const distanceMeters = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const h =
-    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
-  return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
-};
 
 // In-memory counterpart of createUseCaseLocationFinder: same ranking for search,
 // great-circle distance for nearest.

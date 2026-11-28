@@ -16,6 +16,7 @@ import { useUser } from "@auth0/nextjs-auth0";
 import { Loader2Icon } from "lucide-react";
 import { GeolocateControl as TGeolocateControl } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { distanceMeters } from "@/lib/distance";
 import { getLocalizedMaterialName } from "@/lib/material-translations";
 import { resolveUseCaseMapSettings } from "@/lib/map-settings";
 import LocationDetails from "./location-details";
@@ -467,6 +468,8 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
   const [mapLoaded, setMapLoaded] = useState(false);
   const [styleLoaded, setStyleLoaded] = useState(true);
   const [details, setDetails] = useState<PopupState | null>(null);
+  // Latest position from the geolocate control, for distances in the popup.
+  const [userPosition, setUserPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [mapStyle, setStyle] = useState<"detail" | "satellite">("detail");
   const mapRef = useRef<MapRef>(null);
   const router = useRouter();
@@ -674,6 +677,7 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
 
   // Camera: do a single initial ease to user position, then let GeolocateControl own the camera
   const handleGeolocateChange = useCallback((position: GeolocationPosition) => {
+    setUserPosition({ lat: position.coords.latitude, lng: position.coords.longitude });
     if (!initialGeolocate.current) return;
     mapRef.current?.easeTo({
       center: [position.coords.longitude, position.coords.latitude],
@@ -871,6 +875,11 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
                     properties={details.feature.properties as Record<string, unknown> | undefined}
                     latitude={details.latitude}
                     longitude={details.longitude}
+                    distanceMeters={
+                      userPosition
+                        ? distanceMeters(userPosition, { lat: details.latitude, lng: details.longitude })
+                        : undefined
+                    }
                   />
                 </Popup>
               )}

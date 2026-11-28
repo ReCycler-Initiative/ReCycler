@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useMessages } from "@/i18n/locale-provider";
-import { formatDistance } from "@/lib/format-distance";
+import { formatDistance } from "@/lib/distance";
 import { ChatLocation } from "@/types";
 import LocationDetails from "@/components/map/location-details";
 import { Button } from "@/components/ui/button";

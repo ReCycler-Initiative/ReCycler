@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
+import { formatDistance } from "@/lib/distance";
 import { localizeMaterialNameCandidate, localizeMaterials } from "@/lib/material-translations";
 import { Material } from "@/types";
 import { MapPinned } from "lucide-react";
@@ -24,6 +25,7 @@ export default function LocationDetails({
   showHeader = true,
   descriptionOpen = false,
   showGoogleMapsLink = true,
+  distanceMeters,
 }: {
   // Feature properties as the map gets them (values are loosely typed).
   properties: Record<string, any> | undefined;
@@ -33,6 +35,8 @@ export default function LocationDetails({
   // Show the description as a plain section instead of a collapsed one.
   descriptionOpen?: boolean;
   showGoogleMapsLink?: boolean;
+  // From the user's position, when it is known.
+  distanceMeters?: number;
 }) {
   const { locale } = useLocale();
   const messages = useMessages();
@@ -71,6 +75,14 @@ export default function LocationDetails({
                     <h2 className="text-base font-semibold mb-1">
                       {properties?.name}
                     </h2>
+                    {distanceMeters !== undefined && (
+                      <p className="text-xs text-muted-foreground mb-2.5">
+                        {messages.mapPopup.distanceAway.replace(
+                          "{distance}",
+                          formatDistance(distanceMeters, locale)
+                        )}
+                      </p>
+                    )}
                     {(properties?.address || properties?.postal_code || properties?.post_office) && (
                       <div className="flex gap-2 justify-between">
                         <address className="text-sm text-gray-900 not-italic flex flex-col leading-5 ">
