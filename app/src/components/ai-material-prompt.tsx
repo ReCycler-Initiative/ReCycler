@@ -730,15 +730,6 @@ export const AiMaterialPrompt = ({
 
       {/* Valitut materiaalit */}
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 flex flex-col gap-3">
-        {previewLocations.length > 0 && (
-          <ChatMapPreview
-            locations={previewLocations}
-            userLocation={userLocation}
-            hrefFor={buildResultsHref}
-            onNavigate={onResultsNavigate}
-          />
-        )}
-
         <p className="text-sm font-medium text-gray-700">
           {dictionary.materials.selected} (
           {cartMaterials.length +
@@ -829,6 +820,15 @@ export const AiMaterialPrompt = ({
               </li>
             ))}
           </ul>
+        )}
+
+        {previewLocations.length > 0 && (
+          <ChatMapPreview
+            locations={previewLocations}
+            userLocation={userLocation}
+            hrefFor={buildResultsHref}
+            onNavigate={onResultsNavigate}
+          />
         )}
 
         <Button asChild size="lg" className="w-full mt-1">
