@@ -410,6 +410,26 @@ const baseFi = {
     delete: "Poista",
     noUploadedMaterials: "Taustatietoja ei ole vielä lisätty.",
     deleteFailed: "Poisto epäonnistui.",
+    guideTitle: "Miten tekoälychat toimii?",
+    guideDescription:
+      "Chat auttaa loppukäyttäjää löytämään oikeat kohteet. Se perustaa vastauksensa kohdetyyppien kenttiin ja tällä sivulla lisättyihin taustatietoihin.",
+    guideSteps: [
+      {
+        title: "Käyttäjä kertoo tarpeensa",
+        description:
+          "Käyttäjä kuvailee tavaroita tai lähettää kuvan. Chat valitsee niille sopivat monivalintakenttien vaihtoehdot ja näyttää kartalla kohteet, jotka ottavat ne vastaan.",
+      },
+      {
+        title: "Kirjoita vaihtoehdoille lisätiedot",
+        description:
+          "Kohdetyyppien kentissä vaihtoehdoille kirjoitetut lisätiedot ovat chatin ensisijainen lähde. Chat vastaa vaihtoehdosta vain niiden perusteella.",
+      },
+      {
+        title: "Lisää taustatiedostoja",
+        description:
+          "Chat hakee tiedostoista avainsanoilla esimerkiksi sääntöjä ja aukioloaikoja. Käytä selkeitä otsikoita ja samoja sanoja kuin käyttäjät.",
+      },
+    ],
   },
   datasourceEditor: {
     editTitle: "Muokkaa datalähdettä",
@@ -1401,6 +1421,26 @@ const baseEn = {
     delete: "Delete",
     noUploadedMaterials: "No reference files have been added yet.",
     deleteFailed: "Delete failed.",
+    guideTitle: "How does the AI chat work?",
+    guideDescription:
+      "The chat helps end users find the right objects. It bases its answers on the object types' fields and the reference files added on this page.",
+    guideSteps: [
+      {
+        title: "The user describes their need",
+        description:
+          "The user describes items or sends a photo. The chat picks the matching multi-select choices and shows the objects on the map that accept them.",
+      },
+      {
+        title: "Write details for choices",
+        description:
+          "Details written for choices in the object types' fields are the chat's primary source. The chat answers about a choice based on those details only.",
+      },
+      {
+        title: "Add reference files",
+        description:
+          "The chat searches the files by keyword for things like rules and opening hours. Use clear headings and the same words your users use.",
+      },
+    ],
   },
   datasourceEditor: {
     editTitle: "Edit data source",

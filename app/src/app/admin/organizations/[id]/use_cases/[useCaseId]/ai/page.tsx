@@ -2,6 +2,7 @@
 
 import { AiTransparencyNotice } from "@/components/ai-transparency-notice";
 import { PageTemplate } from "@/components/admin/page-template";
+import { PageGuide } from "@/components/admin/page-guide";
 import { PageIntro } from "@/components/admin/page-intro";
 import { Button } from "@/components/ui/button";
 import { FileText, Files, HardDrive, Trash2, Upload } from "lucide-react";
@@ -60,6 +61,11 @@ export default function AiPage() {
         <PageIntro
           title={messages.adminAiPage.title}
           description={messages.adminAiPage.description}
+        />
+        <PageGuide
+          title={messages.adminAiPage.guideTitle}
+          description={messages.adminAiPage.guideDescription}
+          steps={messages.adminAiPage.guideSteps}
         />
         <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-medium text-gray-900">{messages.adminAiPage.trainingMaterials}</h2>
