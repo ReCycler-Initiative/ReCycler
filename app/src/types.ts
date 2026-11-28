@@ -37,6 +37,14 @@ export type ChatResponse = {
   preparationTips: { materialName: string; tip: string }[];
 };
 
+// /api/chat streams these as newline-delimited JSON. "reply" carries the
+// whole reply written so far; "done" carries the final, validated response.
+export type ChatStreamEvent =
+  | { type: "status"; tool: string }
+  | { type: "reply"; text: string }
+  | { type: "done"; response: ChatResponse }
+  | { type: "error"; error: string };
+
 export const FieldType = z.union([
   z.literal("multi_select"),
   z.literal("text_input"),

@@ -4,7 +4,7 @@ import { AiTransparencyNotice } from "@/components/ai-transparency-notice";
 import { getCategoryIcon } from "@/components/category-icon";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { localizeMaterialNameCandidate } from "@/lib/material-translations";
-import { chat, getFields, getMaterials } from "@/services/api";
+import { getFields, getMaterials, streamChat } from "@/services/api";
 import { Material } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -62,6 +62,10 @@ export const AiMaterialPrompt = ({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  // Reply text streamed so far, and the lookup the assistant is doing
+  // (tool name) before any text has arrived.
+  const [streamingReply, setStreamingReply] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
   const [preparationTips, setPreparationTips] = useState<
     { materialName: string; tip: string }[]
   >([]);
@@ -190,7 +194,8 @@ export const AiMaterialPrompt = ({
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, loading]);
+  }, [messages, loading, streamingReply]);
+
 
   // Fetch greeting on mount
   useEffect(() => {
@@ -198,15 +203,24 @@ export const AiMaterialPrompt = ({
     initialized.current = true;
 
     setLoading(true);
-    chat({
-      message: "",
-      history: [],
-      organizationId,
-      useCaseId,
-      locale,
-      currentSelectedCodes: selectedCodesRef.current,
-      currentSelectedFieldValues: selectedFieldValuesRef.current,
-    })
+    streamChat(
+      {
+        message: "",
+        history: [],
+        organizationId,
+        useCaseId,
+        locale,
+        currentSelectedCodes: selectedCodesRef.current,
+        currentSelectedFieldValues: selectedFieldValuesRef.current,
+      },
+      {
+        onStatus: setStatus,
+        onReply: (text) => {
+          setStatus(null);
+          setStreamingReply(text);
+        },
+      }
+    )
       .then((res) => {
         setMessages([{ role: "assistant", content: res.reply }]);
         if (selectedCodesRef.current.length === 0) {
@@ -228,7 +242,11 @@ export const AiMaterialPrompt = ({
           },
         ]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setStreamingReply("");
+        setStatus(null);
+        setLoading(false);
+      });
   }, [
     dictionary.materials.greetingFallback,
     locale,
@@ -378,18 +396,27 @@ export const AiMaterialPrompt = ({
     setLoading(true);
 
     try {
-      const res = await chat({
-        message: text,
-        history: messages,
-        imageBase64: imageToSend?.base64,
-        imageMimeType: imageToSend?.mimeType,
-        organizationId,
-        useCaseId,
-        locale,
-        currentSelectedCodes: selectedCodesRef.current,
-        currentSelectedFieldValues: selectedFieldValuesRef.current,
-        usageSessionId: getUsageSessionId(),
-      });
+      const res = await streamChat(
+        {
+          message: text,
+          history: messages,
+          imageBase64: imageToSend?.base64,
+          imageMimeType: imageToSend?.mimeType,
+          organizationId,
+          useCaseId,
+          locale,
+          currentSelectedCodes: selectedCodesRef.current,
+          currentSelectedFieldValues: selectedFieldValuesRef.current,
+          usageSessionId: getUsageSessionId(),
+        },
+        {
+          onStatus: setStatus,
+          onReply: (reply) => {
+            setStatus(null);
+            setStreamingReply(reply);
+          },
+        }
+      );
       setMessages([...newMessages, { role: "assistant", content: res.reply }]);
       onSelectedCodesChange(res.suggestedCodes);
       if (onSelectedFieldValuesChange) {
@@ -405,6 +432,8 @@ export const AiMaterialPrompt = ({
         },
       ]);
     } finally {
+      setStreamingReply("");
+      setStatus(null);
       setLoading(false);
     }
   };
@@ -473,12 +502,28 @@ export const AiMaterialPrompt = ({
           </div>
         ))}
 
-        {loading && (
+        {loading && streamingReply && (
           <div className="flex justify-start">
-            <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 flex gap-1 items-center">
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.3s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.15s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" />
+            <div className="max-w-[82%] rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm leading-relaxed bg-gray-100 text-gray-800">
+              <span>{streamingReply}</span>
+            </div>
+          </div>
+        )}
+
+        {loading && !streamingReply && (
+          <div className="flex justify-start">
+            <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 flex gap-2 items-center">
+              <span className="flex gap-1 items-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.3s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.15s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" />
+              </span>
+              {status === "get_choice_info" && (
+                <span className="text-xs text-gray-500">{dictionary.materials.statusChoiceInfo}</span>
+              )}
+              {status === "search_training_materials" && (
+                <span className="text-xs text-gray-500">{dictionary.materials.statusSearching}</span>
+              )}
             </div>
           </div>
         )}

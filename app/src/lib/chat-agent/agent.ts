@@ -1,5 +1,5 @@
 import { openai } from "@ai-sdk/openai";
-import { generateText, ModelMessage, Output, stepCountIs, ToolSet, TypeValidationError } from "ai";
+import { ModelMessage, Output, stepCountIs, streamText, ToolSet, TypeValidationError } from "ai";
 import { ChatAgentAnswer } from "./schema";
 import { SINGLE_CALL_TOOLS } from "./tools";
 
@@ -38,22 +38,32 @@ export type ChatAgentTrace = {
   forcedFinal: boolean;
 };
 
+// Streams the agent's progress through the optional callbacks: onToolStart
+// when a tool begins, onReply with the reply text written so far. Resolves with
+// the validated answer once the loop is done.
 export async function runChatAgent({
   instructions,
   messages,
   tools,
   modelId = DEFAULT_MODEL_ID,
   log = true,
+  onToolStart,
+  onReply,
 }: {
   instructions: string;
   messages: ModelMessage[];
   tools: ToolSet;
   modelId?: string;
   log?: boolean;
+  onToolStart?: (toolName: string) => void;
+  onReply?: (text: string) => void;
 }): Promise<{ answer: ChatAgentAnswer; trace: ChatAgentTrace }> {
   let forcedFinal = false;
+  // streamText reports errors here instead of throwing them; the promises
+  // below only reject with a generic "no output" error.
+  let streamError: unknown;
 
-  const result = await generateText({
+  const result = streamText({
     model: openai(modelId),
     instructions,
     messages,
@@ -99,31 +109,52 @@ export async function runChatAgent({
         })
       );
     },
-  }).catch((err) => {
-    const refusal = getRefusal(err);
-    if (refusal !== null) throw new ChatAgentRefusalError(refusal);
-    throw err;
+    onToolExecutionStart: (event) => onToolStart?.(event.toolCall.toolName),
+    onError: ({ error }) => {
+      streamError = error;
+    },
   });
 
+  let answer: ChatAgentAnswer;
+  let steps: Awaited<typeof result.steps>;
+  let totalUsage: Awaited<typeof result.totalUsage>;
+  try {
+    // reply is the first property in the schema, so it streams before the
+    // selections are written.
+    let lastReply = "";
+    for await (const partial of result.partialOutputStream) {
+      const reply = partial?.reply;
+      if (typeof reply === "string" && reply !== lastReply) {
+        lastReply = reply;
+        onReply?.(reply);
+      }
+    }
+    [answer, steps, totalUsage] = await Promise.all([result.output, result.steps, result.totalUsage]);
+  } catch (err) {
+    const refusal = getRefusal(streamError) ?? getRefusal(err);
+    if (refusal !== null) throw new ChatAgentRefusalError(refusal);
+    throw streamError ?? err;
+  }
+
   const trace: ChatAgentTrace = {
-    steps: result.steps.map((step) => ({
+    steps: steps.map((step) => ({
       toolCalls: step.toolCalls.map((call) => ({ tool: call.toolName, input: call.input })),
       toolResults: step.toolResults.map((r) => ({ tool: r.toolName, output: r.output })),
       inputTokens: step.usage.inputTokens,
       outputTokens: step.usage.outputTokens,
       ms: step.performance.stepTimeMs,
     })),
-    inputTokens: result.totalUsage.inputTokens,
-    outputTokens: result.totalUsage.outputTokens,
+    inputTokens: totalUsage.inputTokens,
+    outputTokens: totalUsage.outputTokens,
     forcedFinal,
   };
 
   if (log) {
     console.info(
-      `[chat-agent] done in ${result.steps.length} step(s)`,
+      `[chat-agent] done in ${steps.length} step(s)`,
       JSON.stringify({ inputTokens: trace.inputTokens, outputTokens: trace.outputTokens })
     );
   }
 
-  return { answer: result.output, trace };
+  return { answer, trace };
 }
