@@ -1,0 +1,190 @@
+import type { MultiSelectField, TrainingMaterial } from "../../src/lib/chat-agent/context";
+import type { Material } from "../../src/types";
+
+// A fixed use case so eval results only change when the agent changes, not
+// when the database does. Mirrors the real setup: material categories plus a
+// "Materiaalit" field whose choices repeat the category names.
+
+export const useCaseInfo = {
+  name: "Jäteasema Kierto",
+  description: "Kunnallinen jäteasema ja ekopisteet. Neuvoo mihin tavarat viedään ja miten ne valmistellaan.",
+};
+
+export const materials: Material[] = [
+  { code: 100, name: "Sekajäte" },
+  { code: 101, name: "Puutarhajäte" },
+  { code: 102, name: "Energiajäte" },
+  { code: 103, name: "Paperi" },
+  { code: 104, name: "Pahvi" },
+  { code: 105, name: "Kartonki" },
+  { code: 106, name: "Metalli" },
+  { code: 107, name: "Lasi" },
+  { code: 108, name: "Vaarallinen jäte" },
+  { code: 109, name: "Sähkölaitteet (SER)" },
+  { code: 110, name: "Kannettavat akut ja paristot" },
+  { code: 111, name: "Muovi" },
+  { code: 112, name: "Biojäte" },
+  { code: 113, name: "Tekstiili" },
+  { code: 114, name: "Muu jäte" },
+  { code: 115, name: "Ajoneuvoakut (lyijy)" },
+  { code: 116, name: "Lamput" },
+  { code: 117, name: "Puu" },
+  { code: 118, name: "Kyllästetty puu" },
+  { code: 119, name: "Rakennus- ja purkujäte" },
+  { code: 120, name: "Poistotekstiili" },
+];
+
+export const multiSelectFields: MultiSelectField[] = [
+  {
+    id: "field-materials",
+    name: "Materiaalit",
+    typeName: "Jäteasema",
+    choices: materials.map((m) => m.name),
+    choiceInfo: {
+      "Ajoneuvoakut (lyijy)":
+        "Lyijyakut otetaan vastaan maksutta. Akku tuodaan pystyasennossa ja napat teipattuina. Vuotava akku pakataan tiiviiseen muoviastiaan. Enintään 5 akkua kerralla.",
+      "Vaarallinen jäte":
+        "Vaarallinen jäte tuodaan alkuperäisessä, suljetussa pakkauksessa ja annetaan henkilökunnalle, ei jätetä lavalle. Eri aineita ei saa sekoittaa keskenään. Kotitalouksilta maksuton enintään 20 kg kerralla.",
+      "Sähkölaitteet (SER)":
+        "Kaikki pistotulpalliset ja paristokäyttöiset laitteet ovat SER-jätettä. Maksuton. Poista irrotettavat paristot ja akut ja tuo ne erikseen. Jääkaapit ja pakastimet tuodaan pystyasennossa.",
+      "Kannettavat akut ja paristot":
+        "Teippaa litiumparistojen ja -akkujen navat ennen palautusta. Paristot palautetaan jäteaseman paristolaatikkoon tai kaupan keräyslaatikkoon. Turvonnut tai vaurioitunut akku annetaan henkilökunnalle.",
+    },
+  },
+];
+
+const guideRows: [string, string][] = [
+  ["Aerosolipullo, tyhjä", "metalli"],
+  ["Aerosolipullo, jossa on vielä ainetta", "vaarallinen jäte"],
+  ["Akvaario", "lasi, jos ei silikoneja; muuten sekajäte"],
+  ["Alumiinifolio, puhdas", "metalli"],
+  ["Astiat, posliini ja keramiikka", "sekajäte tai rakennusjäte isoina erinä"],
+  ["Autonrenkaat", "rengasliikkeet; jäteasemalla maksullinen 4 €/kpl"],
+  ["Betoni ja tiilet", "rakennus- ja purkujäte, puhdas kiviaines omaan lavaansa"],
+  ["Elohopeakuumemittari", "vaarallinen jäte"],
+  ["Energiansäästölamppu", "lamput"],
+  ["Hehkulamppu", "sekajäte"],
+  ["Huonekalut, puu", "puu tai energiajäte"],
+  ["Huonekalut, pehmustetut", "energiajäte"],
+  ["Ikkunalasi", "rakennusjäte, ei lasinkeräykseen"],
+  ["Juomatölkki", "palautus kauppaan pantillisena, muuten metalli"],
+  ["Kattohuopa", "rakennus- ja purkujäte"],
+  ["Kestovaipat", "tekstiili, jos puhtaita"],
+  ["Kipsilevy", "rakennus- ja purkujäte, oma lava"],
+  ["Kirjat", "paperi, kovat kannet irrotetaan"],
+  ["Kumisaappaat", "sekajäte"],
+  ["Kyllästetty puu", "kyllästetty puu, aina erikseen, ei polttoon"],
+  ["Lasipurkit ja -pullot", "lasi, kannet metalliin"],
+  ["Liuottimet ja tinneri", "vaarallinen jäte"],
+  ["Loisteputki", "lamput"],
+  ["Maalit, kuivunut", "sekajäte"],
+  ["Maalit, nestemäinen", "vaarallinen jäte"],
+  ["Matot", "energiajäte, isot matot jäteasemalle"],
+  ["Metalliromu", "metalli, maksuton"],
+  ["Muovipakkaukset", "muovi, tyhjinä ja huuhdeltuina"],
+  ["Oksat ja risut", "puutarhajäte, enintään 10 cm paksut"],
+  ["Paristot", "kannettavat akut ja paristot"],
+  ["Peili", "sekajäte, isot peilit rakennusjätteeseen"],
+  ["Polkupyörä", "metalli"],
+  ["Puhelin", "sähkölaitteet (SER)"],
+  ["Puutarhaletku", "sekajäte"],
+  ["Ruukut, savi", "sekajäte"],
+  ["Silikonituubi", "vaarallinen jäte, jos ei kuivunut"],
+  ["Styrox", "energiajäte, pakkausstyrox muovinkeräykseen"],
+  ["Sohva", "energiajäte, metalliosat erikseen"],
+  ["Tekstiilit, ehjät", "tekstiili, kirpputorit"],
+  ["Tekstiilit, rikkinäiset", "poistotekstiili, puhtaina ja kuivina"],
+  ["Tulitikut", "sekajäte"],
+  ["Tuulilasi", "rakennusjäte"],
+  ["Uuni ja liesi", "sähkölaitteet (SER)"],
+  ["Vaatteet, likaiset tai märät", "sekajäte"],
+  ["Vanerit ja lastulevyt", "puu"],
+  ["Villa, eriste", "rakennus- ja purkujäte, pakattuna"],
+  ["Ylijäämälääkkeet", "apteekki, ei jäteasemalle"],
+  ["Öljy, voiteluöljy", "vaarallinen jäte"],
+  ["Öljynsuodatin", "vaarallinen jäte"],
+];
+
+const stationRules = `JÄTEASEMA KIERTO – ASIAKASOHJE
+
+Osoite ja yhteystiedot
+Jäteasema sijaitsee osoitteessa Kiertotie 12. Asiakaspalvelu vastaa arkisin klo 9–15 numerossa 010 123 4567. Kysymykset voi lähettää myös sähköpostitse osoitteeseen asiakaspalvelu@jateasemakierto.example.
+
+Aukioloajat
+Maanantai–perjantai klo 7–20.
+Lauantai klo 9–15.
+Sunnuntaisin jäteasema on suljettu.
+Arkipyhinä jäteasema on suljettu. Juhannusaattona ja jouluaattona suljettu. Kesä–elokuussa lauantaisin auki klo 9–17.
+Portti suljetaan 15 minuuttia ennen sulkemisaikaa, joten saavu ajoissa.
+
+Asiointi jäteasemalla
+Aja ensin vaa'alle ja kerro henkilökunnalle mitä tuot. Lajittele kuorma valmiiksi jo kotona, jolloin purkaminen on nopeaa. Henkilökunta neuvoo oikean lavan. Asemalla on kamera­valvonta. Lapsia ja lemmikkejä ei saa päästää kävelemään lavojen välissä. Lavoille ei saa kiivetä.
+
+Maksut
+Maksuttomia jätteitä ovat kotitalouksien sähkölaitteet, paristot, lyijyakut, metalliromu, pahvi, paperi, lasi, muovipakkaukset ja kotitalouksien vaarallinen jäte enintään 20 kg kerralla.
+Henkilöautokuorma (enintään 1 m³) sekajätettä, energiajätettä tai rakennusjätettä maksaa 15 €.
+Peräkärryllinen (enintään 3 m³) maksaa 35 €.
+Pakettiautollinen maksaa 60 €.
+Rakennus- ja purkujäte yli 3 m³ punnitaan, hinta 140 €/tonni, vähimmäismaksu 35 €.
+Puutarhajäte: henkilöautokuorma 5 €, peräkärry 10 €.
+Kyllästetty puu: 160 €/tonni, vähimmäismaksu 10 €.
+Renkaat ilman vannetta 4 €/kpl, vanteella 6 €/kpl.
+Maksutapoina käyvät pankki- ja luottokortit sekä mobiilimaksu. Käteistä ei oteta vastaan.
+
+Yritysasiakkaat
+Yritysten jätteet ovat aina maksullisia, myös sähkölaitteet ja vaarallinen jäte. Yritysasiakkaan tulee esittää siirtoasiakirja vaarallista jätettä tuodessaan. Laskutusasiakkuus haetaan asiakaspalvelusta.
+
+Mitä jäteasemalle ei oteta vastaan
+Räjähteet, ilotulitteet, ammukset ja hätäraketit (palauta poliisille tai myyjälle). Lääkkeet (apteekki). Tartuntavaarallinen jäte. Asbestia sisältävä jäte otetaan vastaan vain ennalta sovittuna ja tiiviisti pakattuna. Eläinten raadot. Nestemäinen jäte suurina määrinä.
+
+Ekopisteet
+Ekopisteillä kerätään pakkauslasi, metalli, kartonki ja muovipakkaukset. Ekopisteille ei saa jättää muuta jätettä; roskaamisesta voidaan periä 150 € siivousmaksu. Lähin ekopiste löytyy kartalta.
+
+Lajitteluopas A–Ö
+${guideRows.map(([item, where]) => `${item}: ${where}.`).join("\n")}
+
+Ohjeita yleisimpiin kysymyksiin
+Saako jäteasemalle tuoda naapurin jätteet? Saa, mutta maksuttomat määrät koskevat yhtä kotitaloutta kerrallaan.
+Voiko jäteasemalta ottaa tavaraa mukaan? Ei voi. Jäteasemalla on erillinen kierrätyshylly, josta saa ottaa vapaasti.
+Mihin vien muuttolaatikot? Pahvi on maksutonta, litistä laatikot ja poista muovit.
+Mitä teen vanhalle jääkaapille? Sähkölaitteena maksuton, tuodaan pystyasennossa.
+Voinko tuoda puutarhajätettä säkeissä? Voit, mutta säkit tyhjennetään lavalle ja viedään sekajätteeseen.
+`;
+
+const sortingGuide = `KOTITALOUKSIEN LAJITTELUOHJE
+
+Biojäte
+Biojätteeseen kuuluvat ruoantähteet, hedelmien ja vihannesten kuoret, kahvinporot suodatinpusseineen, teepussit, kananmunankuoret, talouspaperit ja lautasliinat sekä kukat ja huonekasvit multineen. Biojäte pakataan paperipussiin tai biohajoavaan pussiin. Muovipussia ei saa käyttää. Nesteet valutetaan pois ennen lajittelua. Biojätteeseen ei kuulu tuhka, tupakantumpit, vaipat, lemmikkien kuivikkeet eikä pölynimurin pussit, ne ovat sekajätettä.
+
+Muovipakkaukset
+Muovinkeräykseen kuuluvat tyhjät ja kuivat kotitalouksien muovipakkaukset: jogurttipurkit, voirasiat, juustopakkaukset, muovipussit ja -kassit, shampoopullot, pesuainepullot sekä leikkeleiden ja lihan pakkaukset. Pakkaukset huuhdellaan tarvittaessa kylmällä vedellä. Sisäkkäin pakkaamista kannattaa välttää. Muovinkeräykseen eivät kuulu muoviset tavarat kuten lelut, ämpärit, puutarhakalusteet tai CD-levyt, ne ovat sekajätettä tai energiajätettä. PVC-muovit ovat sekajätettä.
+
+Kartonki
+Kartonkiin kuuluvat maito- ja mehutölkit, muropaketit, munakennot, paperikassit, voimapaperi, pizzalaatikot ja wc-paperirullien hylsyt. Tölkit huuhdellaan, valutetaan ja litistetään. Kartonkiin eivät kuulu likaiset pakkaukset, ne kuuluvat biojätteeseen tai sekajätteeseen. Isot pahvilaatikot viedään litistettynä jäteasemalle tai kartonkikeräykseen paloiteltuina.
+
+Paperi
+Paperinkeräykseen kuuluvat sanomalehdet, aikakauslehdet, mainokset, kirjekuoret ikkunoineen, toimistopaperi ja pehmeäkantiset kirjat. Paperinkeräykseen eivät kuulu kartonki, märkä tai likainen paperi, talouspaperi eikä lahjapaperi, jossa on muovia tai foliota.
+
+Lasi
+Lasinkeräykseen kuuluvat värilliset ja kirkkaat lasipullot ja -purkit. Kannet ja korkit irrotetaan ja lajitellaan metalliin tai muoviin. Pakkaukset huuhdellaan. Etiketit saavat jäädä. Lasinkeräykseen eivät kuulu ikkunalasi, peililasi, juomalasit, posliini, keramiikka, kristalli eivätkä lamput. Rikkinäiset juomalasit pakataan huolellisesti ja laitetaan sekajätteeseen.
+
+Metalli
+Metallinkeräykseen kuuluvat säilyketölkit, metallikannet ja -korkit, alumiinifoliot ja -vuoat, tyhjät aerosolipullot, tyhjät ja kuivat maalipurkit sekä pienet metalliesineet kuten kattilat ja ruokailuvälineet. Paineettomat ja tyhjät pakkaukset vain. Suuret metalliesineet ja polkupyörät viedään jäteasemalle metallilavalle. Metallinkeräykseen eivät kuulu sähkölaitteet, paristot eivätkä kaasupullot.
+
+Tekstiili
+Ehjät ja puhtaat vaatteet ja kodintekstiilit kannattaa viedä kirpputorille tai hyväntekeväisyyteen. Rikkinäiset, puhtaat ja kuivat tekstiilit kuuluvat poistotekstiilin keräykseen, joka on jäteasemalla ja osalla ekopisteistä. Poistotekstiili pakataan muovipussiin, ettei se kastu. Märät, homeiset tai öljyiset tekstiilit ovat sekajätettä. Kengät, laukut ja vyöt eivät kuulu poistotekstiiliin.
+
+Sekajäte
+Sekajätteeseen kuuluu se, mitä ei voi lajitella muualle: vaipat, tuhka (jäähtynyt), tupakantumpit, pölynimurin pussit, kumi, nahka, posliini, muoviset tavarat ja likaiset pakkaukset. Sekajäte hyödynnetään energiana. Sekajätteeseen ei saa laittaa vaarallisia jätteitä, sähkölaitteita eikä paristoja.
+
+Vaaralliset jätteet kotona
+Kotitalouksien vaarallisia jätteitä ovat esimerkiksi maali- ja liuotinjätteet, öljyt ja öljynsuodattimet, akut, torjunta-aineet ja elohopeakuumemittarit. Säilytä vaaralliset jätteet alkuperäispakkauksessa ja lasten ulottumattomissa. Älä kaada nesteitä viemäriin. Kaikki kotitalouksien vaaralliset jätteet otetaan vastaan jäteasemalla maksutta enintään 20 kg kerralla.
+
+Sähkö- ja elektroniikkalaitteet
+Sähkölaitteita ovat kaikki laitteet, joissa on johto, paristo tai akku: puhelimet, tietokoneet, kodinkoneet, työkalut, lelut ja valaisimet. Ne voi palauttaa maksutta jäteasemalle tai myymälöihin, jotka myyvät vastaavia laitteita. Pienet laitteet (alle 25 cm) voi palauttaa isoihin elektroniikkaliikkeisiin ostamatta uutta. Poista paristot ennen palautusta.
+`;
+
+export const trainingMaterials: TrainingMaterial[] = [
+  { filename: "jateasema-ohje.md", content_text: stationRules },
+  { filename: "lajitteluohje.md", content_text: sortingGuide },
+];

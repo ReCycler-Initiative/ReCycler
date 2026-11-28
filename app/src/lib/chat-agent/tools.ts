@@ -1,7 +1,7 @@
 import { normalizeMaterialText } from "@/lib/material-translations";
 import { tool } from "ai";
 import { z } from "zod";
-import { MultiSelectField, TrainingMaterial } from "./context";
+import type { MultiSelectField, TrainingMaterial } from "./context";
 
 const CHUNK_MAX_CHARS = 800;
 const SEARCH_RESULT_LIMIT = 5;

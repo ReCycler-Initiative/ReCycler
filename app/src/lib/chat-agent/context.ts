@@ -57,8 +57,3 @@ export async function loadTrainingMaterials(useCaseId: string): Promise<Training
     .where("use_case_id", useCaseId)
     .orderBy("created_at", "asc");
 }
-
-export const formatTrainingMaterials = (materials: TrainingMaterial[]) =>
-  materials
-    .map((row) => `=== ${row.filename} ===\n${row.content_text}`)
-    .join("\n\n");

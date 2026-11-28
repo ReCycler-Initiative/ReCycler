@@ -2,7 +2,7 @@ import { openai } from "@ai-sdk/openai";
 import { generateText, ModelMessage, Output, stepCountIs, ToolSet, TypeValidationError } from "ai";
 import { ChatAgentAnswer } from "./schema";
 
-const MODEL_ID = "gpt-4o-mini";
+export const DEFAULT_MODEL_ID = "gpt-4o-mini";
 const MAX_STEPS = 5;
 
 // The model declined to answer (e.g. an image it will not describe).
@@ -23,17 +23,37 @@ function getRefusal(err: unknown): string | null {
 const toolCallKey = (call: { toolName: string; input: unknown }) =>
   `${call.toolName}:${JSON.stringify(call.input)}`;
 
+export type ChatAgentTrace = {
+  steps: {
+    toolCalls: { tool: string; input: unknown }[];
+    toolResults: { tool: string; output: unknown }[];
+    inputTokens: number | undefined;
+    outputTokens: number | undefined;
+    ms: number;
+  }[];
+  inputTokens: number | undefined;
+  outputTokens: number | undefined;
+  // True when the loop had to cut off tool calls to get an answer.
+  forcedFinal: boolean;
+};
+
 export async function runChatAgent({
   instructions,
   messages,
   tools,
+  modelId = DEFAULT_MODEL_ID,
+  log = true,
 }: {
   instructions: string;
   messages: ModelMessage[];
   tools: ToolSet;
-}): Promise<ChatAgentAnswer> {
+  modelId?: string;
+  log?: boolean;
+}): Promise<{ answer: ChatAgentAnswer; trace: ChatAgentTrace }> {
+  let forcedFinal = false;
+
   const result = await generateText({
-    model: openai(MODEL_ID),
+    model: openai(modelId),
     instructions,
     messages,
     tools,
@@ -42,19 +62,24 @@ export async function runChatAgent({
     // Force a final answer on the last allowed step, or as soon as the model
     // only repeats tool calls it has already made (it already has the results).
     prepareStep: ({ stepNumber, steps }) => {
-      if (stepNumber === MAX_STEPS - 1) return { toolChoice: "none" };
-
       const lastStep = steps.at(-1);
       if (!lastStep || lastStep.toolCalls.length === 0) return undefined;
 
+      if (stepNumber === MAX_STEPS - 1) {
+        forcedFinal = true;
+        return { toolChoice: "none" };
+      }
+
       const earlierCalls = new Set(steps.slice(0, -1).flatMap((s) => s.toolCalls.map(toolCallKey)));
       if (lastStep.toolCalls.every((call) => earlierCalls.has(toolCallKey(call)))) {
-        console.info("[chat-agent] repeated tool calls, forcing final answer");
+        if (log) console.info("[chat-agent] repeated tool calls, forcing final answer");
+        forcedFinal = true;
         return { toolChoice: "none" };
       }
       return undefined;
     },
     onStepEnd: (step) => {
+      if (!log) return;
       console.info(
         `[chat-agent] step ${step.stepNumber}: ${step.finishReason}`,
         JSON.stringify({
@@ -71,13 +96,25 @@ export async function runChatAgent({
     throw err;
   });
 
-  console.info(
-    `[chat-agent] done in ${result.steps.length} step(s)`,
-    JSON.stringify({
-      inputTokens: result.totalUsage.inputTokens,
-      outputTokens: result.totalUsage.outputTokens,
-    })
-  );
+  const trace: ChatAgentTrace = {
+    steps: result.steps.map((step) => ({
+      toolCalls: step.toolCalls.map((call) => ({ tool: call.toolName, input: call.input })),
+      toolResults: step.toolResults.map((r) => ({ tool: r.toolName, output: r.output })),
+      inputTokens: step.usage.inputTokens,
+      outputTokens: step.usage.outputTokens,
+      ms: step.performance.stepTimeMs,
+    })),
+    inputTokens: result.totalUsage.inputTokens,
+    outputTokens: result.totalUsage.outputTokens,
+    forcedFinal,
+  };
 
-  return result.output;
+  if (log) {
+    console.info(
+      `[chat-agent] done in ${result.steps.length} step(s)`,
+      JSON.stringify({ inputTokens: trace.inputTokens, outputTokens: trace.outputTokens })
+    );
+  }
+
+  return { answer: result.output, trace };
 }

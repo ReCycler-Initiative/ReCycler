@@ -57,6 +57,30 @@ Run the focused icon-settings regression checks with `npx tsx --test scripts/ico
 
 The use-case administration Usage statistics page collects map views, configured map-filter selections, and coarse AI chat topic counts after the usage-events migration has been applied. Run `npm run migrate` whenever deploying schema changes. Analytics does not store chat text, images, or free-form search terms; see [the usage analytics architecture](../docs/architecture/usage_analytics.md) for the event model, privacy boundaries, access checks, and current retention limitations. New deployments start with empty usage statistics; existing analytics are not backfilled.
 
+### AI chat evals
+
+The AI chat (`/api/chat`, code in `src/lib/chat-agent/`) is a tool-calling agent, so its answers vary from run to run and cannot be covered by ordinary tests. The evals in `evals/chat/` run a set of test questions against the real OpenAI API and score the results. Run them locally before and after changing the chat prompt, tools or model.
+
+Requires `OPENAI_API_KEY` in `.env`. No database or dev server is needed: the evals use a fixed use case from `evals/chat/fixtures.ts`. A full run takes about a minute and makes real, billed API calls.
+
+```bash
+npm run eval:chat                                    # all cases, 3 runs each
+npm run eval:chat -- --case basic-fi-glass --repeat 1  # one case
+npm run eval:chat -- --model gpt-4o                  # evaluate another model
+npm run eval:chat -- --compare evals/chat/results/<previous>.json  # diff against an earlier run
+```
+
+Each case is run several times (`--repeat`, default 3) and the table shows per case:
+
+- **pass**: share of runs that met every expectation
+- **recall / prec**: expected selections found / selections that were expected
+- **grounded**: share of runs where the reply only states facts the tools returned, judged by a stronger model (`EVAL_JUDGE_MODEL`, default `gpt-4o`)
+- **steps, tokens, sec**: agent loop length, token use and latency
+
+Full results, including every reply and tool call, are saved to `evals/chat/results/` (git-ignored).
+
+To add a case, append it to `evals/chat/cases.ts`. A good habit is to turn every bad answer found in use into a case before fixing it. Mark a case that is expected to fail for a known reason with `knownFailure`: it stays in the table but is left out of the overall pass rate.
+
 Run seeds
 
 ```bash

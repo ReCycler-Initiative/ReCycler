@@ -1,7 +1,7 @@
 import { Locale } from "@/i18n/locale-config";
 import { getLocalizedMaterialName } from "@/lib/material-translations";
 import { Material } from "@/types";
-import { MultiSelectField } from "./context";
+import type { MultiSelectField } from "./context";
 
 export function buildInstructions({
   locale,

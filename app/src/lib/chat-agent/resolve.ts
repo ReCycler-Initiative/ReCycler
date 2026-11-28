@@ -5,7 +5,7 @@ import {
   normalizeMaterialText,
 } from "@/lib/material-translations";
 import { ChatResponse, Material } from "@/types";
-import { MultiSelectField } from "./context";
+import type { MultiSelectField } from "./context";
 import { ChatAgentAnswer } from "./schema";
 
 // Maps the agent's name-based answer to the code/index-based selections the

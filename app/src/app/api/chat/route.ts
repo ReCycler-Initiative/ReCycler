@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ChatAgentRefusalError, runChatAgent } from "@/lib/chat-agent/agent";
 import {
-  formatTrainingMaterials,
   loadMaterials,
   loadMultiSelectFields,
   loadTrainingMaterials,
@@ -14,13 +13,9 @@ import { buildMessages } from "@/lib/chat-agent/messages";
 import { buildInstructions } from "@/lib/chat-agent/prompt";
 import { resolveChatAnswer } from "@/lib/chat-agent/resolve";
 import { createChatTools } from "@/lib/chat-agent/tools";
+import { splitTrainingMaterials } from "@/lib/chat-agent/training";
 import { classifyChatTopic, recordChatUsage } from "@/lib/usage-analytics-server";
 import { ChatResponse } from "@/types";
-
-// Training materials up to this size are kept in the prompt as-is, since they
-// may contain behavioural instructions. Larger ones are only reachable through
-// the search_training_materials tool.
-const INLINE_TRAINING_MATERIALS_MAX_CHARS = 8000;
 
 const ChatRequest = z.object({
   message: z.string().default(""),
@@ -74,21 +69,16 @@ export async function POST(req: NextRequest) {
       useCaseId ? loadMultiSelectFields(useCaseId) : Promise.resolve([]),
     ]);
 
-    const formattedTrainingMaterials = formatTrainingMaterials(trainingMaterials);
-    const inlineTrainingMaterials =
-      formattedTrainingMaterials.length <= INLINE_TRAINING_MATERIALS_MAX_CHARS;
-    const tools = createChatTools({
-      multiSelectFields,
-      trainingMaterials: inlineTrainingMaterials ? [] : trainingMaterials,
-    });
+    const { trainingContext, searchableMaterials } = splitTrainingMaterials(trainingMaterials);
+    const tools = createChatTools({ multiSelectFields, trainingMaterials: searchableMaterials });
 
-    const answer = await runChatAgent({
+    const { answer } = await runChatAgent({
       instructions: buildInstructions({
         locale,
         materials,
         useCaseInfo,
         multiSelectFields,
-        trainingContext: inlineTrainingMaterials ? formattedTrainingMaterials : "",
+        trainingContext,
         currentSelectedCodes,
         currentSelectedFieldValues,
         hasTrainingSearch: "search_training_materials" in tools,

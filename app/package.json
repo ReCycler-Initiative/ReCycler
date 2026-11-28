@@ -9,7 +9,8 @@
     "lint": "next lint",
     "migrate": "npm run knex -- migrate:latest",
     "seed": "npm run knex -- seed:run",
-    "knex": "tsx ./node_modules/knex/bin/cli.js"
+    "knex": "tsx ./node_modules/knex/bin/cli.js",
+    "eval:chat": "tsx evals/chat/run.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.104",
