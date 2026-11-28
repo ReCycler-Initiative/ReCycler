@@ -63,6 +63,7 @@ const LocationTypesPage = () => {
         }
       />
       <PageGuide
+        id="location-types"
         title={messages.adminLocationTypesListPage.guideTitle}
         description={messages.adminLocationTypesListPage.guideDescription}
         steps={messages.adminLocationTypesListPage.guideSteps}

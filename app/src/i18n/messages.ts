@@ -15,6 +15,8 @@ const baseFi = {
   common: {
     recommended: "Suositeltu",
     openProjectGithub: "Tutustu projektiin GitHubissa",
+    showGuide: "Näytä ohjeet",
+    hideGuide: "Piilota ohjeet",
   },
   aiTransparency: {
     title: "Tekoälyä käyttävä toiminto",
@@ -989,6 +991,8 @@ const baseEn = {
   common: {
     recommended: "Recommended",
     openProjectGithub: "Explore the project on GitHub",
+    showGuide: "Show guide",
+    hideGuide: "Hide guide",
   },
   languageSwitcher: { label: "Language", fi: "FI", en: "EN" },
   auth: {

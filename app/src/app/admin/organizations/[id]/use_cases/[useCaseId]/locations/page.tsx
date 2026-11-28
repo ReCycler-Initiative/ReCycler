@@ -254,6 +254,7 @@ const LocationsPage = () => {
           ) : undefined}
         />
         <PageGuide
+          id="locations"
           className="mt-6"
           title={messages.adminLocations.guideTitle}
           description={messages.adminLocations.guideDescription}

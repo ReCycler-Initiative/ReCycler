@@ -119,6 +119,7 @@ const DatasourcesPage = () => {
         />
 
         <PageGuide
+          id="datasources"
           title={messages.admin.datasourcesGuideTitle}
           description={messages.admin.datasourcesGuideDescription}
           steps={messages.admin.datasourcesGuideSteps}

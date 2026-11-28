@@ -63,6 +63,7 @@ export default function AiPage() {
           description={messages.adminAiPage.description}
         />
         <PageGuide
+          id="ai"
           title={messages.adminAiPage.guideTitle}
           description={messages.adminAiPage.guideDescription}
           steps={messages.adminAiPage.guideSteps}
