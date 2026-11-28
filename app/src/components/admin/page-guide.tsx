@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 type PageGuideStep = {
   title: string;
   description: string;
@@ -7,11 +9,17 @@ type PageGuideProps = {
   title: string;
   description: string;
   steps: PageGuideStep[];
+  className?: string;
 };
 
-export function PageGuide({ title, description, steps }: PageGuideProps) {
+export function PageGuide({ title, description, steps, className }: PageGuideProps) {
   return (
-    <section className="admin-home-panel rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm md:p-6">
+    <section
+      className={cn(
+        "admin-home-panel rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm md:p-6",
+        className
+      )}
+    >
       <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
       <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p>
       <ol className="mt-5 grid gap-4 md:grid-cols-3">

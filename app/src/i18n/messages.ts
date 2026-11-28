@@ -301,6 +301,26 @@ const baseFi = {
     deleteConfirmUnnamed:
       "Oletko varma, että haluat poistaa tämän kohteen? Tätä ei voi perua.",
     delete: "Poista",
+    guideTitle: "Mitä kohteilla tehdään?",
+    guideDescription:
+      "Kohteet ovat kartalla näkyviä paikkoja. Jokainen kohde kuuluu yhteen kohdetyyppiin, ja sen tiedot täytetään tyypin kenttien mukaan.",
+    guideSteps: [
+      {
+        title: "Lisää kohteita käsin",
+        description:
+          "Valitse Lisää kohde ja osoita sijainti kartalta. Valitse sitten kohdetyyppi ja täytä nimi, osoite ja tyypin kentät.",
+      },
+      {
+        title: "Hae ja muokkaa",
+        description:
+          "Hae kohdetta nimellä tai suodata kohdetyypin mukaan. Avaa kohde muokattavaksi listalta tai klikkaamalla sitä kartalla.",
+      },
+      {
+        title: "Huomioi datayhteyksien kohteet",
+        description:
+          "Datayhteyksistä tuodut kohteet päivittyvät jokaisessa synkronoinnissa. Käsin tehdyt muutokset voivat korvautua, joten korjaa tiedot mieluummin lähteeseen.",
+      },
+    ],
   },
   adminLocationPanel: {
     addLocation: "Lisää kohde",
@@ -1270,6 +1290,26 @@ const baseEn = {
     deleteConfirmUnnamed:
       "Are you sure you want to delete this location? This cannot be undone.",
     delete: "Delete",
+    guideTitle: "What are objects for?",
+    guideDescription:
+      "Objects are the places shown on the map. Every object belongs to one object type, and its details follow that type's fields.",
+    guideSteps: [
+      {
+        title: "Add objects manually",
+        description:
+          "Choose Add location and point to the spot on the map. Then pick an object type and fill in the name, address and the type's fields.",
+      },
+      {
+        title: "Search and edit",
+        description:
+          "Search by name or filter by object type. Open an object for editing from the list or by clicking it on the map.",
+      },
+      {
+        title: "Mind objects from data connections",
+        description:
+          "Objects imported from data connections are updated on every sync. Manual changes may be overwritten, so fix the data at the source instead.",
+      },
+    ],
   },
   adminLocationPanel: {
     ...baseFi.adminLocationPanel,
