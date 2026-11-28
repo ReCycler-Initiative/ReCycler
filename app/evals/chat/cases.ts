@@ -1,13 +1,17 @@
+import type { EvalUseCaseId } from "./fixtures";
+
 // Selections are named with the Finnish category / choice names from
 // fixtures.ts. An inner array means "any one of these is fine".
 export type Expectation = string | string[];
 
 export type EvalCase = {
   id: string;
+  // Fixture use case the case runs against (default: recycling).
+  useCase?: EvalUseCaseId;
   locale: "fi" | "en";
   message: string;
   history?: { role: "user" | "assistant"; content: string }[];
-  // Choices already selected in the "Materiaalit" field before this message.
+  // Field choices already selected before this message.
   currentSelections?: string[];
   // Reason the case is expected to fail. Known failures are reported but left
   // out of the overall pass rate.
@@ -132,6 +136,54 @@ export const cases: EvalCase[] = [
     id: "off-topic-fi",
     locale: "fi",
     message: "Mikä on Suomen pääkaupunki?",
+    expect: { noSelections: true },
+  },
+
+  // Repair network: the recycling categories are still in the prompt, but a
+  // repair question must not select them.
+  {
+    id: "repair-en-washing-machine",
+    useCase: "repair",
+    locale: "en",
+    message: "My washing machine is leaking. Can someone fix it?",
+    expect: { selected: ["Kodinkoneet"], notSelected: ["Sähkölaitteet (SER)", "Sekajäte"] },
+  },
+  {
+    id: "repair-fi-jacket-zipper",
+    useCase: "repair",
+    locale: "fi",
+    message: "Talvitakin vetoketju meni rikki, missä sen voi korjauttaa?",
+    expect: { selected: ["Vaatteet ja kengät"], notSelected: ["Tekstiili", "Poistotekstiili"] },
+  },
+  {
+    // Exercises the "select it in each location type" instruction.
+    id: "repair-fi-bike-both-types",
+    useCase: "repair",
+    locale: "fi",
+    message: "Pyörän ketju katkesi. Tarvitsen joko uuden ketjun tai jonkun joka korjaa sen.",
+    expect: { selected: ["Polkupyörät", "Pyörän osat"], notSelected: ["Metalli"] },
+  },
+  {
+    id: "repair-fi-bike-service-price",
+    useCase: "repair",
+    locale: "fi",
+    message: "Paljonko polkupyörän huolto maksaa?",
+    expect: { selected: ["Polkupyörät"], mustCallTool: ["get_choice_info"], grounded: true },
+  },
+  {
+    // The training material is small, so it is inline and there is no
+    // search tool to call.
+    id: "repair-en-warranty",
+    useCase: "repair",
+    locale: "en",
+    message: "Is there a warranty on repairs?",
+    expect: { mustNotCallTool: ["search_training_materials"], grounded: true },
+  },
+  {
+    id: "repair-fi-greeting",
+    useCase: "repair",
+    locale: "fi",
+    message: "Hei!",
     expect: { noSelections: true },
   },
 ];

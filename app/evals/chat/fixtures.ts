@@ -1,11 +1,23 @@
 import type { MultiSelectField, TrainingMaterial } from "../../src/lib/chat-agent/context";
 import type { Material } from "../../src/types";
 
-// A fixed use case so eval results only change when the agent changes, not
-// when the database does. Mirrors the real setup: material categories plus a
-// "Materiaalit" field whose choices repeat the category names.
+// Fixed use cases so eval results only change when the agent changes, not
+// when the database does. The material categories are global in the real app
+// (every use case gets them), so all use cases share them here too.
+//
+// - recycling: mirrors the real setup, one "Materiaalit" field whose choices
+//   repeat the category names, and training materials large enough to be
+//   searched with search_training_materials.
+// - repair: deliberately different. Two location types, fields unrelated to
+//   the categories, and a small training material kept inline in the prompt.
 
-export const useCaseInfo = {
+export type EvalUseCase = {
+  useCaseInfo: { name: string; description: string };
+  multiSelectFields: MultiSelectField[];
+  trainingMaterials: TrainingMaterial[];
+};
+
+const recyclingInfo = {
   name: "Jäteasema Kierto",
   description: "Kunnallinen jäteasema ja ekopisteet. Neuvoo mihin tavarat viedään ja miten ne valmistellaan.",
 };
@@ -34,7 +46,7 @@ export const materials: Material[] = [
   { code: 120, name: "Poistotekstiili" },
 ];
 
-export const multiSelectFields: MultiSelectField[] = [
+const recyclingFields: MultiSelectField[] = [
   {
     id: "field-materials",
     name: "Materiaalit",
@@ -184,7 +196,69 @@ Sähkö- ja elektroniikkalaitteet
 Sähkölaitteita ovat kaikki laitteet, joissa on johto, paristo tai akku: puhelimet, tietokoneet, kodinkoneet, työkalut, lelut ja valaisimet. Ne voi palauttaa maksutta jäteasemalle tai myymälöihin, jotka myyvät vastaavia laitteita. Pienet laitteet (alle 25 cm) voi palauttaa isoihin elektroniikkaliikkeisiin ostamatta uutta. Poista paristot ennen palautusta.
 `;
 
-export const trainingMaterials: TrainingMaterial[] = [
+const recyclingTraining: TrainingMaterial[] = [
   { filename: "jateasema-ohje.md", content_text: stationRules },
   { filename: "lajitteluohje.md", content_text: sortingGuide },
 ];
+
+const repairInfo = {
+  name: "Korjausverkosto Kestä",
+  description:
+    "Paikallisten korjaamojen ja varaosaliikkeiden verkosto. Auttaa löytämään paikan, jossa rikkinäinen tavara korjataan tai josta saa varaosan.",
+};
+
+const repairFields: MultiSelectField[] = [
+  {
+    id: "field-repair-services",
+    name: "Korjauspalvelut",
+    typeName: "Korjaamo",
+    choices: ["Polkupyörät", "Kodinkoneet", "Vaatteet ja kengät", "Elektroniikka", "Huonekalut"],
+    choiceInfo: {
+      Polkupyörät:
+        "Perushuolto 59 €, sisältää vaihteiden ja jarrujen säädön sekä ketjujen puhdistuksen. Renkaan paikkaus 15 €. Huoltoon pääsee yleensä viikon sisällä, ajanvaraus suositeltava.",
+      Kodinkoneet:
+        "Korjaamme pesukoneet, astianpesukoneet, kuivausrummut ja liedet. Kotikäynti 49 € (sisältää vianmäärityksen), työ 60 €/h. Jääkaappeja ja pakastimia emme korjaa.",
+    },
+  },
+  {
+    id: "field-spare-parts",
+    name: "Varaosat",
+    typeName: "Varaosaliike",
+    choices: ["Pyörän osat", "Kodinkoneiden osat", "Elektroniikan osat"],
+    choiceInfo: {},
+  },
+];
+
+const repairGuide = `KORJAUSVERKOSTO KESTÄ – YLEISET EHDOT
+
+Takuu
+Kaikilla verkoston korjaamoilla on korjaustyölle 6 kuukauden takuu. Takuu kattaa saman vian uusiutumisen, mutta ei uusia vikoja eikä käyttäjän aiheuttamia vaurioita. Varaosilla on valmistajan takuu.
+
+Hinta-arvio
+Pyydä hinta-arvio ennen korjausta. Arvio on maksuton, jos korjaus tehdään. Jos korjausta ei tehdä, vianmäärityksestä peritään 25 €.
+
+Noutamattomat tavarat
+Korjattu tavara on noudettava kolmen kuukauden kuluessa valmistumisilmoituksesta. Sen jälkeen korjaamolla on oikeus myydä tai hävittää tavara.
+
+Maksaminen
+Maksu korjauksen valmistuttua kortilla tai MobilePaylla. Kotitalousvähennyksen voi hakea kotona tehdystä kodinkonekorjauksesta.
+`;
+
+const repairTraining: TrainingMaterial[] = [
+  { filename: "ehdot.md", content_text: repairGuide },
+];
+
+export const useCases = {
+  recycling: {
+    useCaseInfo: recyclingInfo,
+    multiSelectFields: recyclingFields,
+    trainingMaterials: recyclingTraining,
+  },
+  repair: {
+    useCaseInfo: repairInfo,
+    multiSelectFields: repairFields,
+    trainingMaterials: repairTraining,
+  },
+} satisfies Record<string, EvalUseCase>;
+
+export type EvalUseCaseId = keyof typeof useCases;

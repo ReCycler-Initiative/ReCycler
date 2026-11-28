@@ -6,11 +6,12 @@ import { buildMessages } from "../../src/lib/chat-agent/messages";
 import { buildInstructions } from "../../src/lib/chat-agent/prompt";
 import { resolveChatAnswer } from "../../src/lib/chat-agent/resolve";
 import { createChatTools } from "../../src/lib/chat-agent/tools";
+import type { MultiSelectField } from "../../src/lib/chat-agent/context";
 import { splitTrainingMaterials } from "../../src/lib/chat-agent/training";
 import { getLocalizedMaterialName, normalizeMaterialText } from "../../src/lib/material-translations";
 import type { ChatResponse } from "../../src/types";
 import { cases, type EvalCase } from "./cases";
-import { materials, multiSelectFields, trainingMaterials, useCaseInfo } from "./fixtures";
+import { materials, useCases } from "./fixtures";
 import { judgeGroundedness, JUDGE_MODEL_ID } from "./judge";
 
 config({ quiet: true });
@@ -65,12 +66,10 @@ function parseArgs() {
 }
 
 const norm = normalizeMaterialText;
-const field = multiSelectFields[0];
-const { trainingContext, searchableMaterials } = splitTrainingMaterials(trainingMaterials);
 
 // Selections as Finnish names, whether they came back as material codes or
 // field choice indices.
-function selectedNames(response: ChatResponse): string[] {
+function selectedNames(response: ChatResponse, multiSelectFields: MultiSelectField[]): string[] {
   const fromCodes = materials
     .filter((m) => response.suggestedCodes.includes(m.code))
     .map((m) => getLocalizedMaterialName(m, "fi"));
@@ -80,11 +79,25 @@ function selectedNames(response: ChatResponse): string[] {
   return [...new Set([...fromCodes, ...fromFields])];
 }
 
+// Current selections are given as choice names; map each to the field that has it.
+function toFieldValues(
+  choices: string[],
+  multiSelectFields: MultiSelectField[]
+): Record<string, number[]> {
+  const values: Record<string, number[]> = {};
+  for (const choice of choices) {
+    const f = multiSelectFields.find((item) => item.choices.includes(choice));
+    if (!f) throw new Error(`No field has the choice "${choice}"`);
+    values[f.id] = [...(values[f.id] ?? []), f.choices.indexOf(choice)];
+  }
+  return values;
+}
+
 async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
   const started = Date.now();
-  const currentSelectedFieldValues = evalCase.currentSelections
-    ? { [field.id]: evalCase.currentSelections.map((choice) => field.choices.indexOf(choice)) }
-    : {};
+  const { useCaseInfo, multiSelectFields, trainingMaterials } = useCases[evalCase.useCase ?? "recycling"];
+  const { trainingContext, searchableMaterials } = splitTrainingMaterials(trainingMaterials);
+  const currentSelectedFieldValues = toFieldValues(evalCase.currentSelections ?? [], multiSelectFields);
 
   let response: ChatResponse;
   let trace: ChatAgentTrace;
@@ -137,7 +150,7 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
   }
 
   const { expect } = evalCase;
-  const selected = selectedNames(response);
+  const selected = selectedNames(response, multiSelectFields);
   const selectedNorm = selected.map(norm);
   const toolCalls = trace.steps.flatMap((step) => step.toolCalls.map((call) => call.tool));
   const failures: string[] = [];
@@ -162,7 +175,12 @@ async function runCase(evalCase: EvalCase, model: string): Promise<RunResult> {
   let grounded: boolean | null = null;
   let groundedReason: string | undefined;
   if (expect.grounded) {
-    const verdict = await judgeGroundedness({ message: evalCase.message, response, trace });
+    const verdict = await judgeGroundedness({
+      message: evalCase.message,
+      response,
+      trace,
+      inlineContext: trainingContext,
+    });
     grounded = verdict.grounded;
     groundedReason = verdict.reason;
     if (!grounded) failures.push("ungrounded");

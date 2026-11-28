@@ -20,16 +20,20 @@ export async function judgeGroundedness({
   message,
   response,
   trace,
+  inlineContext,
 }: {
   message: string;
   response: ChatResponse;
   trace: ChatAgentTrace;
+  // Training materials that were in the prompt itself rather than fetched.
+  inlineContext: string;
 }): Promise<Verdict> {
-  const toolResults = trace.steps.flatMap((step) => step.toolResults);
-  const sources =
-    toolResults.length > 0
-      ? toolResults.map((r) => `[${r.tool}]\n${String(r.output)}`).join("\n\n")
-      : "(no tool results: the assistant did not look anything up)";
+  const sources = [
+    ...(inlineContext ? [`[instructions in the prompt]\n${inlineContext}`] : []),
+    ...trace.steps
+      .flatMap((step) => step.toolResults)
+      .map((r) => `[${r.tool}]\n${String(r.output)}`),
+  ].join("\n\n") || "(no sources: the assistant did not look anything up)";
 
   const { output } = await generateText({
     model: openai(JUDGE_MODEL_ID),
