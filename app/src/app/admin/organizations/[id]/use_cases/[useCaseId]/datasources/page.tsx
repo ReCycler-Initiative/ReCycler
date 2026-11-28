@@ -1,6 +1,7 @@
 "use client";
 
 import { PageTemplate } from "@/components/admin/page-template";
+import { PageGuide } from "@/components/admin/page-guide";
 import { PageIntro } from "@/components/admin/page-intro";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,6 +116,12 @@ const DatasourcesPage = () => {
               </Link>
             </Button>
           }
+        />
+
+        <PageGuide
+          title={messages.admin.datasourcesGuideTitle}
+          description={messages.admin.datasourcesGuideDescription}
+          steps={messages.admin.datasourcesGuideSteps}
         />
 
         <div className="grid gap-4 md:grid-cols-3">

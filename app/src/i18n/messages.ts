@@ -249,6 +249,26 @@ const baseFi = {
     statusRunning: "Käynnissä",
     datasourcesPageTitle: "Datayhteydet",
     datasourcesIntro: "Liitä ja hallitse käyttötapauksen datayhteyksiä.",
+    datasourcesGuideTitle: "Mitä datayhteyksillä tehdään?",
+    datasourcesGuideDescription:
+      "Datayhteys tuo kohteet kartalle ulkoisesta rajapinnasta, jolloin niitä ei tarvitse lisätä käsin. Luo kohdetyypit ja niiden kentät ennen datayhteyttä.",
+    datasourcesGuideSteps: [
+      {
+        title: "Yhdistä rajapintaan",
+        description:
+          "Anna rajapinnan osoite, formaatti (JSON, GeoJSON tai WFS) ja tarvittaessa tunnistautuminen. Testaa yhteys ennen jatkamista.",
+      },
+      {
+        title: "Mäppää kentät",
+        description:
+          "Valitse kohdetyyppi ja kerro, mistä lähdekentistä luetaan koordinaatit, nimi ja tunniste. Liitä loput lähdekentät tyypin kenttiin.",
+      },
+      {
+        title: "Aja synkronointi",
+        description:
+          "Käynnistä ajo käsin tai määritä sille aikataulu, jolloin data päivittyy automaattisesti. Ajo lisää uudet kohteet ja päivittää muuttuneet, ja lähteestä poistuneet kohteet poistetaan myös kartalta. Tulokset näet lokeista.",
+      },
+    ],
     attachDatasource: "+ Liitä datayhteys",
     datasourcesListTitle: "Datayhteydet",
     datasourcesListDescription:
@@ -1198,6 +1218,26 @@ const baseEn = {
     statusRunning: "Running",
     datasourcesPageTitle: "Data connections",
     datasourcesIntro: "Attach and manage the use case's data connections.",
+    datasourcesGuideTitle: "What are data connections for?",
+    datasourcesGuideDescription:
+      "A data connection brings objects to the map from an external API, so they don't have to be added by hand. Create the object types and their fields before the connection.",
+    datasourcesGuideSteps: [
+      {
+        title: "Connect to an API",
+        description:
+          "Enter the API address, format (JSON, GeoJSON or WFS) and authentication if needed. Test the connection before continuing.",
+      },
+      {
+        title: "Map the fields",
+        description:
+          "Choose an object type and tell which source fields hold the coordinates, name and identifier. Map the remaining source fields to the type's fields.",
+      },
+      {
+        title: "Run a sync",
+        description:
+          "Start a run manually or set a schedule to keep the data updated automatically. A run adds new objects and updates changed ones, and objects removed from the source are also removed from the map. Results are shown in the logs.",
+      },
+    ],
     attachDatasource: "+ Attach data connection",
     datasourcesListTitle: "Data connections",
     datasourcesListDescription:

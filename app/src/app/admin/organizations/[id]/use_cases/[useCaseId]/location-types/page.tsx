@@ -1,5 +1,6 @@
 "use client";
 
+import { PageGuide } from "@/components/admin/page-guide";
 import { PageIntro } from "@/components/admin/page-intro";
 import { PageTemplate } from "@/components/admin/page-template";
 import { Button } from "@/components/ui/button";
@@ -61,30 +62,11 @@ const LocationTypesPage = () => {
           </Button>
         }
       />
-      <section className="admin-home-panel rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm md:p-6">
-        <h2 className="text-lg font-semibold text-slate-900">
-          {messages.adminLocationTypesListPage.guideTitle}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-slate-600">
-          {messages.adminLocationTypesListPage.guideDescription}
-        </p>
-        <ol className="mt-5 grid gap-4 md:grid-cols-3">
-          {messages.adminLocationTypesListPage.guideSteps.map((step: { title: string; description: string }, index: number) => (
-            <li
-              key={step.title}
-              className="admin-home-step flex gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
-                {index + 1}
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">{step.title}</h3>
-                <p className="mt-1 text-sm leading-6 text-slate-600">{step.description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <PageGuide
+        title={messages.adminLocationTypesListPage.guideTitle}
+        description={messages.adminLocationTypesListPage.guideDescription}
+        steps={messages.adminLocationTypesListPage.guideSteps}
+      />
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 h-32 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
