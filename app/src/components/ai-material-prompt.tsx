@@ -824,6 +824,8 @@ export const AiMaterialPrompt = ({
 
         {previewLocations.length > 0 && (
           <ChatMapPreview
+            // New locations start with every item collapsed.
+            key={previewLocations.map((l) => l.id).join(",")}
             locations={previewLocations}
             userLocation={userLocation}
             hrefFor={buildResultsHref}

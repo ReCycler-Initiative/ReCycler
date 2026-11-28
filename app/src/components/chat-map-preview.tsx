@@ -3,9 +3,12 @@
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { formatDistance } from "@/lib/format-distance";
 import { ChatLocation } from "@/types";
-import { ChevronRight, MapPin } from "lucide-react";
+import LocationDetails from "@/components/map/location-details";
+import { Button } from "@/components/ui/button";
+import { ChevronDown, Map as MapIcon, MapPin } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import Link from "next/link";
+import { useState } from "react";
 import Map, { Marker } from "react-map-gl";
 
 // Mapbox positions markers with its stylesheet (.mapboxgl-marker). Set the
@@ -14,7 +17,8 @@ import Map, { Marker } from "react-map-gl";
 const MARKER_STYLE = { position: "absolute", top: 0, left: 0 } as const;
 
 // Non-interactive map preview and a list of the locations the chat found.
-// Each list item opens that location on the full map.
+// A list item expands to show the location's details; its button opens the
+// location on the full map.
 // Loaded with next/dynamic (ssr: false) because mapbox-gl needs the browser.
 export default function ChatMapPreview({
   locations,
@@ -30,6 +34,8 @@ export default function ChatMapPreview({
 }) {
   const { locale } = useLocale();
   const dictionary = useMessages();
+  // The location whose details are open (one at a time).
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   // Only for nearest results (they have distances): a name search may be in
   // another town, and fitting the user in would zoom far out.
   const user = locations.some((l) => l.distanceMeters !== undefined) ? userLocation : null;
@@ -87,33 +93,71 @@ export default function ChatMapPreview({
         </Map>
       </div>
       <ul className="divide-y divide-gray-100 border-t border-gray-200">
-        {locations.map((location, index) => (
-          <li key={location.id}>
-            <Link
-              href={hrefFor(location)}
-              onClick={onNavigate}
-              className="flex items-center gap-3 px-3 py-2.5 text-sm no-underline hover:bg-gray-50"
-            >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-[10px] font-semibold text-white">
-                {index + 1}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium text-gray-900">{location.name}</span>
-                {(location.address ?? location.typeName) && (
-                  <span className="truncate text-xs text-gray-500">
-                    {location.address ?? location.typeName}
+        {locations.map((location, index) => {
+          const expanded = expandedId === location.id;
+          const detailsId = `chat-location-details-${location.id}`;
+          return (
+            <li key={location.id}>
+              <div className="flex items-center gap-1 pr-2">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={detailsId}
+                  onClick={() => setExpandedId(expanded ? null : location.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-gray-50"
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-[10px] font-semibold text-white">
+                    {index + 1}
                   </span>
-                )}
-              </span>
-              {location.distanceMeters !== undefined && (
-                <span className="shrink-0 text-xs text-gray-500">
-                  {formatDistance(location.distanceMeters, locale)}
-                </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-medium text-gray-900">{location.name}</span>
+                    {(location.address ?? location.typeName) && (
+                      <span className="truncate text-xs text-gray-500">
+                        {location.address ?? location.typeName}
+                      </span>
+                    )}
+                  </span>
+                  {location.distanceMeters !== undefined && (
+                    <span className="shrink-0 text-xs text-gray-500">
+                      {formatDistance(location.distanceMeters, locale)}
+                    </span>
+                  )}
+                </button>
+                <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Link href={hrefFor(location)} onClick={onNavigate} className="no-underline">
+                    <MapIcon className="mr-1 h-3.5 w-3.5" />
+                    {dictionary.materials.showOnMap}
+                  </Link>
+                </Button>
+                {/* Mouse shortcut for the same toggle; keyboard and screen
+                    reader users use the row button above. */}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-hidden
+                  onClick={() => setExpandedId(expanded ? null : location.id)}
+                  className="shrink-0 rounded p-1.5 text-gray-400 hover:bg-gray-100"
+                >
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
+                  />
+                </button>
+              </div>
+              {expanded && (
+                <div id={detailsId} className="border-t border-gray-100 bg-gray-50/50">
+                  <LocationDetails
+                    properties={location.properties}
+                    latitude={location.lat}
+                    longitude={location.lng}
+                    showHeader={false}
+                    descriptionOpen
+                    showGoogleMapsLink={false}
+                  />
+                </div>
               )}
-              <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />
-            </Link>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

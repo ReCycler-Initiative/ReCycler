@@ -24,6 +24,7 @@ type LocationRow = {
   lng: number;
   lat: number;
   address: unknown;
+  properties: Record<string, unknown> | null;
   distance?: number;
 };
 
@@ -34,6 +35,7 @@ const toChatLocation = (row: LocationRow): ChatLocation => ({
   typeName: row.type_name,
   lng: Number(row.lng),
   lat: Number(row.lat),
+  ...(row.properties && { properties: row.properties }),
   ...(row.distance !== undefined && { distanceMeters: Math.round(Number(row.distance)) }),
 });
 
@@ -44,7 +46,24 @@ const LOCATION_COLUMNS = `
   o.name AS type_name,
   ST_X(ST_PointOnSurface(l.geom)) AS lng,
   ST_Y(ST_PointOnSurface(l.geom)) AS lat,
-  addr.value AS address`;
+  addr.value AS address,
+  jsonb_build_object(
+    'id', l.id,
+    'name', l.name,
+    'object_name', o.name,
+    'fields', (
+      SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'id', f.id,
+        'name', f.name,
+        'field_type', f.field_type,
+        'order', f."order",
+        'value', coalesce(lf.value, '[]'::jsonb)
+      )), '[]'::jsonb)
+      FROM recycler.location_fields lf
+      JOIN recycler.fields f ON f.id = lf.field_id
+      WHERE lf.location_id = l.id
+    )
+  ) AS properties`;
 
 const LOCATION_JOINS = `
   LEFT JOIN recycler.objects o ON o.id = l.object_id
@@ -133,7 +152,20 @@ const COLLECTION_SPOT_COLUMNS = `
   NULL AS type_name,
   ST_X(s.geom) AS lng,
   ST_Y(s.geom) AS lat,
-  concat_ws(', ', nullif(s.address, ''), nullif(trim(concat_ws(' ', s.postal_code, s.post_office)), '')) AS address`;
+  concat_ws(', ', nullif(s.address, ''), nullif(trim(concat_ws(' ', s.postal_code, s.post_office)), '')) AS address,
+  jsonb_build_object(
+    'id', s.id,
+    'name', s.name,
+    'address', s.address,
+    'postal_code', s.postal_code,
+    'post_office', s.post_office,
+    'materials', s.materials,
+    'additional_details', s.additional_details,
+    'description_fi', s.description_fi,
+    'description_en', s.description_en,
+    'opening_hours_fi', s.opening_hours_fi,
+    'opening_hours_en', s.opening_hours_en
+  ) AS properties`;
 
 // The kierrätys.info collection spots the /recycler demo shows
 // (recycler.collection_spots). They have no fields, only material categories,

@@ -39,6 +39,9 @@ export type ChatLocation = {
   lng: number;
   lat: number;
   distanceMeters?: number;
+  // Same properties the map gives a feature (fields, opening hours…), for
+  // showing the location's details.
+  properties?: Record<string, unknown>;
 };
 
 export type ChatResponse = {
