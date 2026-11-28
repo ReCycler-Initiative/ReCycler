@@ -17,6 +17,9 @@ import {
   SendHorizonal,
   X,
 } from "lucide-react";
+// Loaded here as well as in the map preview: a stylesheet imported only by a
+// next/dynamic component can be missing when the preview first renders.
+import "mapbox-gl/dist/mapbox-gl.css";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -730,6 +733,7 @@ export const AiMaterialPrompt = ({
         {previewLocations.length > 0 && (
           <ChatMapPreview
             locations={previewLocations}
+            userLocation={userLocation}
             hrefFor={buildResultsHref}
             onNavigate={onResultsNavigate}
           />
