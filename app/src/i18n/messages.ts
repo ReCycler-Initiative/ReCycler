@@ -838,6 +838,8 @@ const baseFi = {
   api: {
     chatUnavailable: "Palvelu ei ole tällä hetkellä käytettävissä",
     chatError: "Virhe chat-palvelussa",
+    chatRefusal:
+      "En pysty auttamaan tämän kanssa. Kerro tai kuvaa, mitä tavaroita haluat kierrättää.",
     pricingGreeting:
       "Hei! Kerro organisaatiosi koko, käyttötapaus tai datalähteiden määrä.",
   },

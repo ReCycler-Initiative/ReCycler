@@ -2,7 +2,7 @@ import { getMessages } from "@/i18n/messages";
 import { resolveLocale } from "@/i18n/locale-config";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { runChatAgent } from "@/lib/chat-agent/agent";
+import { ChatAgentRefusalError, runChatAgent } from "@/lib/chat-agent/agent";
 import {
   formatTrainingMaterials,
   loadMaterials,
@@ -15,6 +15,7 @@ import { buildInstructions } from "@/lib/chat-agent/prompt";
 import { resolveChatAnswer } from "@/lib/chat-agent/resolve";
 import { createChatTools } from "@/lib/chat-agent/tools";
 import { classifyChatTopic, recordChatUsage } from "@/lib/usage-analytics-server";
+import { ChatResponse } from "@/types";
 
 // Training materials up to this size are kept in the prompt as-is, since they
 // may contain behavioural instructions. Larger ones are only reachable through
@@ -39,12 +40,20 @@ class MissingApiKeyError extends Error {}
 
 export async function POST(req: NextRequest) {
   let dictionary = getMessages(resolveLocale(null));
+  // Answer used when the model refuses: keeps the user's selections as they were.
+  let refusalFallback: ChatResponse | null = null;
 
   try {
     const request = ChatRequest.parse(await req.json());
     const { useCaseId, currentSelectedCodes, currentSelectedFieldValues } = request;
     const locale = resolveLocale(request.locale);
     dictionary = getMessages(locale);
+    refusalFallback = {
+      reply: dictionary.api.chatRefusal,
+      suggestedCodes: currentSelectedCodes,
+      suggestedFieldValues: currentSelectedFieldValues,
+      preparationTips: [],
+    };
 
     await recordChatUsage(
       useCaseId,
@@ -100,6 +109,10 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     if (err instanceof z.ZodError) {
       return NextResponse.json({ error: dictionary.api.chatError }, { status: 400 });
+    }
+    if (err instanceof ChatAgentRefusalError && refusalFallback) {
+      console.warn("[chat-agent] model refused:", err.message);
+      return NextResponse.json(refusalFallback);
     }
     if (err instanceof MissingApiKeyError) {
       console.error("Chat API key not configured:", err.message);

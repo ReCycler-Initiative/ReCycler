@@ -1,9 +1,24 @@
 import { openai } from "@ai-sdk/openai";
-import { generateText, ModelMessage, Output, stepCountIs, ToolSet } from "ai";
+import { generateText, ModelMessage, Output, stepCountIs, ToolSet, TypeValidationError } from "ai";
 import { ChatAgentAnswer } from "./schema";
 
 const MODEL_ID = "gpt-4o-mini";
 const MAX_STEPS = 5;
+
+// The model declined to answer (e.g. an image it will not describe).
+export class ChatAgentRefusalError extends Error {}
+
+// The OpenAI provider does not parse "refusal" message content, so a refusal
+// surfaces as a response validation error. Returns the refusal text if so.
+function getRefusal(err: unknown): string | null {
+  if (!TypeValidationError.isInstance(err)) return null;
+  const output = (err.value as { output?: { content?: { type?: string; refusal?: string }[] }[] })
+    ?.output;
+  const refusal = output
+    ?.flatMap((item) => item.content ?? [])
+    .find((content) => content.type === "refusal");
+  return refusal ? (refusal.refusal ?? "") : null;
+}
 
 const toolCallKey = (call: { toolName: string; input: unknown }) =>
   `${call.toolName}:${JSON.stringify(call.input)}`;
@@ -50,6 +65,10 @@ export async function runChatAgent({
         })
       );
     },
+  }).catch((err) => {
+    const refusal = getRefusal(err);
+    if (refusal !== null) throw new ChatAgentRefusalError(refusal);
+    throw err;
   });
 
   console.info(
