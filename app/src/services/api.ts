@@ -1,6 +1,7 @@
 import { Locale } from "@/i18n/messages";
 import {
   ChatResponse,
+  ChatStreamEvent,
   CreateOrganizationRequest,
   CreateOrganizationResponse,
   Datasource,
@@ -31,43 +32,65 @@ export const getMaterials = (locale?: Locale): Promise<Array<Material>> =>
     })
     .then((response) => response.data);
 
-export const chat = async ({
-  message,
-  history,
-  imageBase64,
-  imageMimeType,
-  organizationId,
-  useCaseId,
-  locale,
-  currentSelectedCodes,
-  currentSelectedFieldValues,
-  usageSessionId,
-}: {
-  message: string;
-  history: { role: "user" | "assistant"; content: string }[];
-  imageBase64?: string;
-  imageMimeType?: string;
-  organizationId?: string;
-  useCaseId?: string;
-  locale?: Locale;
-  currentSelectedCodes?: number[];
-  currentSelectedFieldValues?: Record<string, number[]>;
-  usageSessionId?: string;
-}): Promise<ChatResponse> =>
-  axios
-    .post("/api/chat", {
-      message,
-      history,
-      imageBase64,
-      imageMimeType,
-      organizationId,
-      useCaseId,
-      locale,
-      currentSelectedCodes,
-      currentSelectedFieldValues,
-      usageSessionId,
-    })
-    .then((response) => response.data);
+// Streams a chat answer: onStatus fires when the assistant starts a lookup
+// (tool name), onReply with the reply written so far. Resolves with the final
+// response; rejects on HTTP errors or an error event, like a failed request.
+// Uses fetch because axios cannot read a streamed body in the browser.
+export const streamChat = async (
+  params: {
+    message: string;
+    history: { role: "user" | "assistant"; content: string }[];
+    imageBase64?: string;
+    imageMimeType?: string;
+    organizationId?: string;
+    useCaseId?: string;
+    locale?: Locale;
+    currentSelectedCodes?: number[];
+    currentSelectedFieldValues?: Record<string, number[]>;
+    usageSessionId?: string;
+    userLocation?: { lat: number; lng: number };
+  },
+  {
+    onStatus,
+    onReply,
+  }: { onStatus?: (tool: string) => void; onReply?: (text: string) => void } = {}
+): Promise<ChatResponse> => {
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  if (!response.ok || !response.body) {
+    throw new Error(`Chat request failed with status ${response.status}`);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: ChatResponse | null = null;
+
+  const handleLine = (line: string) => {
+    if (!line.trim()) return;
+    const event = JSON.parse(line) as ChatStreamEvent;
+    if (event.type === "status") onStatus?.(event.tool);
+    else if (event.type === "reply") onReply?.(event.text);
+    else if (event.type === "done") result = event.response;
+    else if (event.type === "error") throw new Error(event.error);
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    lines.forEach(handleLine);
+  }
+  handleLine(buffer + decoder.decode());
+
+  if (!result) throw new Error("Chat stream ended without a response");
+  return result;
+};
 
 export const getLocations = (
   organizationId: string,

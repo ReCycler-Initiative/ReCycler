@@ -4,7 +4,6 @@ import GeocoderControl from "@/components/geocoder-control";
 import { MapStyleControl } from "@/components/map-style-control";
 import { MaterialsPageContent } from "@/components/materials-page";
 import { SelectedMaterialsControl } from "@/components/selected-materials-control";
-import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerContent,
@@ -13,17 +12,16 @@ import {
 } from "@/components/ui/drawer";
 import OnboardingHint from "@/components/ui/onboarding-hint";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
-import { Material } from "@/types";
 import { useUser } from "@auth0/nextjs-auth0";
-import { Loader2Icon, MapPinned } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { GeolocateControl as TGeolocateControl } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import {
-  getLocalizedMaterialName,
-  localizeMaterialNameCandidate,
-  localizeMaterials,
-} from "@/lib/material-translations";
+import { distanceMeters } from "@/lib/distance";
+import { getLocalizedMaterialName } from "@/lib/material-translations";
 import { resolveUseCaseMapSettings } from "@/lib/map-settings";
+import LocationDetails from "./location-details";
+import { BADGE_OFFSET, MARKER_STYLE, NumberedPin } from "./numbered-pin";
+import { getOpenStatus, parseFeatureFields, parseFeatureMaterials } from "./location-feature";
 import {
   usePathname,
   useParams,
@@ -44,6 +42,7 @@ import Map, {
   LineLayer,
   MapboxGeoJSONFeature,
   MapRef,
+  Marker,
   NavigationControl,
   Popup,
   ScaleControl,
@@ -92,40 +91,6 @@ const CollectionPointIcon = ({ iconUrl }: { iconUrl?: string }) => {
 
   return null;
 };
-
-const getLocalizedOpeningHours = (
-  properties: Record<string, unknown> | undefined,
-  locale: string
-) => {
-  if (!properties) return undefined;
-
-  if (locale === "en") {
-    return (properties.opening_hours_en as string | undefined) ??
-      (properties.opening_hours_fi as string | undefined);
-  }
-
-  return (properties.opening_hours_fi as string | undefined) ??
-    (properties.opening_hours_en as string | undefined);
-};
-
-const getLocalizedDescription = (
-  properties: Record<string, unknown> | undefined,
-  locale: string
-) => {
-  if (!properties) return undefined;
-
-  if (locale === "en") {
-    return (properties.description_en as string | undefined) ??
-      (properties.additional_details as string | undefined) ??
-      (properties.description_fi as string | undefined);
-  }
-
-  return (properties.description_fi as string | undefined) ??
-    (properties.additional_details as string | undefined) ??
-    (properties.description_en as string | undefined);
-};
-
-const looksLikeHtml = (value: string) => /<\/?[a-z][\s\S]*>/i.test(value);
 
 // Style for rendering point features (icons)
 const layerStyle: SymbolLayer = {
@@ -289,62 +254,6 @@ const selectedPointLayer: CircleLayer = {
     "circle-stroke-color": "#f59e0b",
     "circle-opacity": 0.95,
   },
-};
-
-type PopupField = { id: string; name: string; field_type: string; order: number | null; value: string[] };
-
-const parseFeatureFields = (rawFields: unknown): PopupField[] => {
-  if (!rawFields) return [];
-  if (Array.isArray(rawFields)) return rawFields as PopupField[];
-  if (typeof rawFields !== "string") return [];
-  try {
-    const parsed = JSON.parse(rawFields);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-// Returns "open", "closing_soon" (within 60 min), "closed", or null (no data for today)
-const getOpenStatus = (values: string[]): "open" | "closing_soon" | "closed" | null => {
-  const DAY_KEYS = ["su", "ma", "ti", "ke", "to", "pe", "la"]; // JS getDay() order
-  const now = new Date();
-  const dayKey = DAY_KEYS[now.getDay()];
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  const entry = values.find((v) => v.startsWith(dayKey + "|"));
-  if (!entry) return null;
-  const parts = entry.split("|");
-  if (parts[1] === "closed") return "closed";
-  if (parts.length < 3) return null;
-  const [openH, openM] = parts[1].split(":").map(Number);
-  const [closeH, closeM] = parts[2].split(":").map(Number);
-  const openMinutes = openH * 60 + openM;
-  const closeMinutes = closeH * 60 + closeM;
-  if (currentMinutes < openMinutes || currentMinutes >= closeMinutes) return "closed";
-  if (currentMinutes >= closeMinutes - 60) return "closing_soon";
-  return "open";
-};
-
-// Helper to filter features based on selected materials
-const parseFeatureMaterials = (rawMaterials: unknown): Material[] => {
-  if (!rawMaterials) {
-    return [];
-  }
-
-  if (Array.isArray(rawMaterials)) {
-    return rawMaterials as Material[];
-  }
-
-  if (typeof rawMaterials !== "string") {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(rawMaterials);
-    return Array.isArray(parsed) ? (parsed as Material[]) : [];
-  } catch {
-    return [];
-  }
 };
 
 const filterFeaturesBySelectedMaterials = (
@@ -559,6 +468,8 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
   const [mapLoaded, setMapLoaded] = useState(false);
   const [styleLoaded, setStyleLoaded] = useState(true);
   const [details, setDetails] = useState<PopupState | null>(null);
+  // Latest position from the geolocate control, for distances in the popup.
+  const [userPosition, setUserPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [mapStyle, setStyle] = useState<"detail" | "satellite">("detail");
   const mapRef = useRef<MapRef>(null);
   const router = useRouter();
@@ -670,8 +581,26 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
 
   const geolocateControlRef = useRef<TGeolocateControl>(null);
 
+  // ?location=<id> (the chat's "open on map" link): open that location.
+  const locationParam = searchParams.get("location");
+  const focusedLocation = useRef<string | null>(null);
+
+  // ?highlight=<id>,<id> (from the chat): the locations the chat found, drawn
+  // numbered on top of all the others, even if the filters would hide them.
+  const highlightParam = searchParams.get("highlight") ?? "";
+  const fittedHighlight = useRef<string | null>(null);
+  const highlightedFeatures = useMemo(() => {
+    if (!geoJson || !highlightParam) return [];
+    return highlightParam.split(",").flatMap((id) => {
+      // Collection spot ids are numbers, use case location ids strings.
+      const feature = geoJson.features.find((f) => String(f.properties?.id) === id);
+      return feature?.geometry.type === "Point" ? [feature as GeoJSON.Feature<GeoJSON.Point>] : [];
+    });
+  }, [geoJson, highlightParam]);
+
   // Track whether we've issued the first programmatic trigger
-  const initialGeolocate = useRef(true); // first camera ease only
+  // first camera ease only; skipped when the chat link sets the view
+  const initialGeolocate = useRef(!locationParam && !highlightParam);
 
   const onMapLoad = useCallback(() => {
     const map = mapRef.current!;
@@ -712,8 +641,43 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
     }
   }, [params.useCaseId, resolvedMapSettings.enable_geolocation, selectedFieldFilters, selectedMaterials]);
 
+  useEffect(() => {
+    if (!mapLoaded || !geoJson || !locationParam || focusedLocation.current === locationParam) return;
+    // Collection spot ids are numbers, use case location ids strings.
+    const feature = geoJson.features.find((f) => String(f.properties?.id) === locationParam);
+    if (!feature || feature.geometry.type !== "Point") return;
+
+    const [longitude, latitude] = feature.geometry.coordinates;
+    focusedLocation.current = locationParam;
+    setDetails({ feature: feature as unknown as MapboxGeoJSONFeature, longitude, latitude });
+    mapRef.current?.easeTo({ center: [longitude, latitude], zoom: 15, duration: 800 });
+  }, [geoJson, locationParam, mapLoaded]);
+
+  // Fit the highlighted locations into view (unless one is opened above).
+  useEffect(() => {
+    if (!mapLoaded || locationParam || highlightedFeatures.length === 0) return;
+    if (fittedHighlight.current === highlightParam) return;
+    fittedHighlight.current = highlightParam;
+
+    const coordinates = highlightedFeatures.map((f) => f.geometry.coordinates);
+    if (coordinates.length === 1) {
+      mapRef.current?.easeTo({ center: coordinates[0] as [number, number], zoom: 15, duration: 800 });
+      return;
+    }
+    const lngs = coordinates.map(([lng]) => lng);
+    const lats = coordinates.map(([, lat]) => lat);
+    mapRef.current?.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 80, maxZoom: 15, duration: 800 }
+    );
+  }, [highlightParam, highlightedFeatures, locationParam, mapLoaded]);
+
   // Camera: do a single initial ease to user position, then let GeolocateControl own the camera
   const handleGeolocateChange = useCallback((position: GeolocationPosition) => {
+    setUserPosition({ lat: position.coords.latitude, lng: position.coords.longitude });
     if (!initialGeolocate.current) return;
     mapRef.current?.easeTo({
       center: [position.coords.longitude, position.coords.latitude],
@@ -871,6 +835,32 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
                 </>
               )}
               <CollectionPointIcon iconUrl={resolvedMapSettings.marker_icon_url} />
+              {highlightedFeatures.map((feature, index) => {
+                const [longitude, latitude] = feature.geometry.coordinates;
+                return (
+                  <Marker
+                    key={String(feature.properties?.id)}
+                    longitude={longitude}
+                    latitude={latitude}
+                    anchor="center"
+                    offset={BADGE_OFFSET}
+                    style={MARKER_STYLE}
+                    onClick={(e) => {
+                      // Do not let the map's own click handler close it again.
+                      e.originalEvent.stopPropagation();
+                      setDetails({
+                        feature: feature as unknown as MapboxGeoJSONFeature,
+                        longitude,
+                        latitude,
+                      });
+                    }}
+                  >
+                    <div className="cursor-pointer">
+                      <NumberedPin number={index + 1} badgeOnly />
+                    </div>
+                  </Marker>
+                );
+              })}
               {details && (
                 <Popup
                   key={new Date().getTime()}
@@ -881,173 +871,16 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
                   maxWidth="360px"
                   className="[&_.mapboxgl-popup-content]:min-w-52 [&_.mapboxgl-popup-content]:p-0! [&_.mapboxgl-popup-close-button]:hidden"
                 >
-                  {(() => {
-                    const openingHours = getLocalizedOpeningHours(
-                      details.feature.properties as Record<string, unknown> | undefined,
-                      locale
-                    );
-                    const description = getLocalizedDescription(
-                      details.feature.properties as Record<string, unknown> | undefined,
-                      locale
-                    );
-
-                    return (
-                      <>
-                  <div className="p-3 border-b">
-                    {details.feature.properties?.object_name && (
-                      <p className="text-xs font-medium text-muted-foreground mb-0.5">
-                        {details.feature.properties.object_name}
-                      </p>
-                    )}
-                    <h2 className="text-base font-semibold mb-1">
-                      {details.feature.properties?.name}
-                    </h2>
-                    {(details.feature.properties?.address || details.feature.properties?.postal_code || details.feature.properties?.post_office) && (
-                      <div className="flex gap-2 justify-between">
-                        <address className="text-sm text-gray-900 not-italic flex flex-col leading-5 ">
-                          {details.feature.properties?.address}
-                          <span>
-                            {details.feature.properties?.postal_code}{" "}
-                            {details.feature.properties?.post_office}
-                          </span>
-                        </address>
-                      </div>
-                    )}
-                  </div>
-                  {openingHours && (
-                    <div className="p-3 border-b">
-                      <h3 className="text-xs font-medium text-muted-foreground mb-1">
-                        {messages.mapPopup.openingHours}
-                      </h3>
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: openingHours,
-                        }}
-                      />
-                    </div>
-                  )}
-                  {parseFeatureMaterials(details.feature.properties?.materials).length > 0 && (
-                    <div className="p-3 border-b">
-                      <h3 className="text-xs font-medium text-muted-foreground mb-1">
-                        {messages.mapPopup.materials}
-                      </h3>
-                      <ul className="text-sm leading-6 list-disc columns-2">
-                        {localizeMaterials(parseFeatureMaterials(details.feature.properties?.materials), locale)
-                          .sort((a: Material, b: Material) =>
-                            a.name.localeCompare(b.name)
-                          )
-                          .map((material: Material) => (
-                            <li key={material.code} className="ml-4">
-                              {material.name}
-                            </li>
-                          ))}
-                      </ul>
-                    </div>
-                  )}
-                  {description && (
-                    <details className="border-b group">
-                      <summary className="list-none cursor-pointer px-3 py-3 text-xs font-medium text-muted-foreground flex items-center justify-between">
-                        <span>{messages.mapPopup.additionalDetails}</span>
-                        <span className="text-[11px] text-gray-500 group-open:hidden">Näytä</span>
-                        <span className="text-[11px] text-gray-500 hidden group-open:inline">Piilota</span>
-                      </summary>
-                      <div className="px-3 pb-3">
-                        {looksLikeHtml(description) ? (
-                          <div
-                            className="text-sm whitespace-pre-line [&_a]:text-blue-600 [&_a]:underline [&_a]:underline-offset-2"
-                            dangerouslySetInnerHTML={{ __html: description }}
-                          />
-                        ) : (
-                          <p className="text-sm whitespace-pre-line">{description}</p>
-                        )}
-                      </div>
-                    </details>
-                  )}
-                  {(() => {
-                    const ohField = parseFeatureFields(details.feature.properties?.fields)
-                      .find((f) => f.field_type === "opening_hours");
-                    if (!ohField || ohField.value.length === 0) return null;
-                    const status = getOpenStatus(ohField.value);
-                    if (status === null) return null;
-                    const cfg = {
-                      open: { dot: "bg-green-500", text: "text-green-700", bg: "bg-green-50", label: "Auki nyt" },
-                      closing_soon: { dot: "bg-orange-400", text: "text-orange-700", bg: "bg-orange-50", label: "Sulkeutuu pian" },
-                      closed: { dot: "bg-gray-400", text: "text-gray-500", bg: "bg-gray-50", label: "Suljettu" },
-                    }[status];
-                    return (
-                      <div className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 border-b ${cfg.text} ${cfg.bg}`}>
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
-                        {cfg.label}
-                      </div>
-                    );
-                  })()}
-                  {parseFeatureFields(details.feature.properties?.fields)
-                    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-                    .filter((field) => field.value.length > 0)
-                    .map((field) => (
-                      <div key={field.id} className="p-3 border-b">
-                        <h3 className="text-xs font-medium text-muted-foreground mb-1">{field.name}</h3>
-                        {field.field_type === "multi_select" ? (
-                          <ul className="text-sm leading-6 list-disc columns-2">
-                            {[...field.value]
-                              .sort((a, b) => a.localeCompare(b, "fi"))
-                              .map((v) => (
-                                <li key={v} className="ml-4">{localizeMaterialNameCandidate(v, locale)}</li>
-                              ))}
-                          </ul>
-                        ) : field.field_type === "address" ? (
-                          <div className="text-sm leading-5">
-                            {field.value[0] && <p>{field.value[0]}</p>}
-                            {(field.value[1] || field.value[2]) && (
-                              <p>
-                                {[field.value[1], field.value[2]].filter(Boolean).join(", ")}
-                              </p>
-                            )}
-                          </div>
-                        ) : field.field_type === "opening_hours" ? (
-                          <div className="text-sm space-y-0.5">
-                            {(() => {
-                              const DAY_LABELS: Record<string, string> = {
-                                ma: "Ma", ti: "Ti", ke: "Ke", to: "To", pe: "Pe", la: "La", su: "Su",
-                              };
-                              const DAY_ORDER = ["ma","ti","ke","to","pe","la","su"];
-                              const parsed = field.value.reduce<Record<string, string | null>>((acc, raw) => {
-                                const parts = raw.split("|");
-                                if (parts.length === 2 && parts[1] === "closed") acc[parts[0]] = null;
-                                else if (parts.length === 3) acc[parts[0]] = `${parts[1]}–${parts[2]}`;
-                                return acc;
-                              }, {});
-                              return DAY_ORDER.filter((k) => k in parsed).map((k) => (
-                                <div key={k} className="flex gap-2">
-                                  <span className="w-6 shrink-0 text-muted-foreground">{DAY_LABELS[k]}</span>
-                                  <span>{parsed[k] ?? "Suljettu"}</span>
-                                </div>
-                              ));
-                            })()}
-                          </div>
-                        ) : (
-                          <p className="text-sm">{field.value.map((value) => localizeMaterialNameCandidate(value, locale)).join(", ")}</p>
-                        )}
-                      </div>
-                    ))}
-                  <div className="text-center border-t">
-                    <Button
-                      className="text-[#ff1312] text-sm w-full"
-                      variant="ghost"
-                      asChild
-                    >
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${details.latitude},${details.longitude}`}
-                        target="_blank"
-                      >
-                        <span>{messages.mapPopup.openInGoogleMaps}</span>
-                        <MapPinned className="ml-2" size={18} />
-                      </a>
-                    </Button>
-                  </div>
-                      </>
-                    );
-                  })()}
+                  <LocationDetails
+                    properties={details.feature.properties as Record<string, unknown> | undefined}
+                    latitude={details.latitude}
+                    longitude={details.longitude}
+                    distanceMeters={
+                      userPosition
+                        ? distanceMeters(userPosition, { lat: details.latitude, lng: details.longitude })
+                        : undefined
+                    }
+                  />
                 </Popup>
               )}
             </>

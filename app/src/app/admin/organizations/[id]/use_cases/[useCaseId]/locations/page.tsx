@@ -10,6 +10,7 @@ import {
 } from "@/components/admin/admin-map-view";
 import { SplitMapLayout } from "@/components/admin/split-map-layout";
 import { PageTemplate } from "@/components/admin/page-template";
+import { PageGuide } from "@/components/admin/page-guide";
 import { PageIntro } from "@/components/admin/page-intro";
 import { LocationEditPanel } from "@/components/admin/location-edit-panel";
 import { Button } from "@/components/ui/button";
@@ -251,6 +252,13 @@ const LocationsPage = () => {
               {messages.adminLocations.addLocation}
             </Button>
           ) : undefined}
+        />
+        <PageGuide
+          id="locations"
+          className="mt-6"
+          title={messages.adminLocations.guideTitle}
+          description={messages.adminLocations.guideDescription}
+          steps={messages.adminLocations.guideSteps}
         />
       </div>
       {isLoading && (

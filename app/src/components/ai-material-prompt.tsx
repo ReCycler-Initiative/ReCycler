@@ -4,21 +4,27 @@ import { AiTransparencyNotice } from "@/components/ai-transparency-notice";
 import { getCategoryIcon } from "@/components/category-icon";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { localizeMaterialNameCandidate } from "@/lib/material-translations";
-import { chat, getFields, getMaterials } from "@/services/api";
-import { Material } from "@/types";
+import { getFields, getMaterials, streamChat } from "@/services/api";
+import { ChatLocation, Material } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Camera,
+  LocateFixed,
   Mic,
   MicOff,
   RecycleIcon,
   SendHorizonal,
   X,
 } from "lucide-react";
+// Loaded here as well as in the map preview: a stylesheet imported only by a
+// next/dynamic component can be missing when the preview first renders.
+import "mapbox-gl/dist/mapbox-gl.css";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { formatDistance } from "@/lib/distance";
 import { getUsageSessionId } from "@/lib/usage-analytics";
 import { getNameIconEntry, hexToRgba, iconMap } from "./materials";
 import { Button } from "./ui/button";
@@ -28,7 +34,12 @@ type Message = {
   role: "user" | "assistant";
   content: string;
   imagePreview?: string;
+  locations?: ChatLocation[];
+  needsUserLocation?: boolean;
 };
+type UserLocation = { lat: number; lng: number };
+
+const ChatMapPreview = dynamic(() => import("./chat-map-preview"), { ssr: false });
 type CartMaterial = Material & { baseHex?: string; icon?: React.ReactNode };
 type PendingImage = { base64: string; mimeType: string; previewUrl: string };
 
@@ -62,6 +73,16 @@ export const AiMaterialPrompt = ({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  // Reply text streamed so far, and the lookup the assistant is doing
+  // (tool name) before any text has arrived.
+  const [streamingReply, setStreamingReply] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  // Shared only after the user presses "use my location"; sent with each
+  // following request.
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [locationDenied, setLocationDenied] = useState(false);
+  // Locations found in the latest answer, previewed above the selections.
+  const [previewLocations, setPreviewLocations] = useState<ChatLocation[]>([]);
   const [preparationTips, setPreparationTips] = useState<
     { materialName: string; tip: string }[]
   >([]);
@@ -145,13 +166,19 @@ export const AiMaterialPrompt = ({
 
   const resultsBaseHref = resultsBasePath ?? "/recycler/results";
 
-  const buildResultsHref = () => {
+  const buildResultsHref = (location?: ChatLocation) => {
     const params = new URLSearchParams();
     if (selectedCodes.length) params.set("materials", selectedCodes.join(","));
     for (const [fieldId, indices] of Object.entries(selectedFieldValues)) {
       if (indices.length) params.set(`field_${fieldId}`, indices.join(","));
     }
     if (selectedTypeIds.length) params.set("types", selectedTypeIds.join(","));
+    // Highlight the previewed locations on the full map, and open the given
+    // one (from its own map button).
+    if (previewLocations.length) {
+      params.set("highlight", previewLocations.map((l) => l.id).join(","));
+    }
+    if (location) params.set("location", location.id);
     const query = params.toString();
     return query ? `${resultsBaseHref}?${query}` : resultsBaseHref;
   };
@@ -190,7 +217,8 @@ export const AiMaterialPrompt = ({
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, loading]);
+  }, [messages, loading, streamingReply]);
+
 
   // Fetch greeting on mount
   useEffect(() => {
@@ -198,15 +226,24 @@ export const AiMaterialPrompt = ({
     initialized.current = true;
 
     setLoading(true);
-    chat({
-      message: "",
-      history: [],
-      organizationId,
-      useCaseId,
-      locale,
-      currentSelectedCodes: selectedCodesRef.current,
-      currentSelectedFieldValues: selectedFieldValuesRef.current,
-    })
+    streamChat(
+      {
+        message: "",
+        history: [],
+        organizationId,
+        useCaseId,
+        locale,
+        currentSelectedCodes: selectedCodesRef.current,
+        currentSelectedFieldValues: selectedFieldValuesRef.current,
+      },
+      {
+        onStatus: setStatus,
+        onReply: (text) => {
+          setStatus(null);
+          setStreamingReply(text);
+        },
+      }
+    )
       .then((res) => {
         setMessages([{ role: "assistant", content: res.reply }]);
         if (selectedCodesRef.current.length === 0) {
@@ -228,7 +265,11 @@ export const AiMaterialPrompt = ({
           },
         ]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setStreamingReply("");
+        setStatus(null);
+        setLoading(false);
+      });
   }, [
     dictionary.materials.greetingFallback,
     locale,
@@ -360,6 +401,77 @@ export const AiMaterialPrompt = ({
     stopCamera();
   };
 
+  // Sends `text` with the earlier `history`; `shown` is the conversation
+  // displayed while the answer streams in.
+  const ask = async ({
+    text,
+    image,
+    history,
+    shown,
+    location,
+  }: {
+    text: string;
+    image?: PendingImage | null;
+    history: Message[];
+    shown: Message[];
+    location: UserLocation | null;
+  }) => {
+    setMessages(shown);
+    setLoading(true);
+
+    try {
+      const res = await streamChat(
+        {
+          message: text,
+          history,
+          imageBase64: image?.base64,
+          imageMimeType: image?.mimeType,
+          organizationId,
+          useCaseId,
+          locale,
+          currentSelectedCodes: selectedCodesRef.current,
+          currentSelectedFieldValues: selectedFieldValuesRef.current,
+          usageSessionId: getUsageSessionId(),
+          userLocation: location ?? undefined,
+        },
+        {
+          onStatus: setStatus,
+          onReply: (reply) => {
+            setStatus(null);
+            setStreamingReply(reply);
+          },
+        }
+      );
+      setMessages([
+        ...shown,
+        {
+          role: "assistant",
+          content: res.reply,
+          locations: res.locations,
+          needsUserLocation: res.needsUserLocation,
+        },
+      ]);
+      setPreviewLocations(res.locations);
+      onSelectedCodesChange(res.suggestedCodes);
+      if (onSelectedFieldValuesChange) {
+        onSelectedFieldValuesChange(res.suggestedFieldValues ?? {});
+      }
+      setPreparationTips(res.preparationTips);
+    } catch {
+      setMessages([
+        ...shown,
+        {
+          role: "assistant",
+          content: dictionary.materials.errorFallback,
+        },
+      ]);
+    } finally {
+      setStreamingReply("");
+      setStatus(null);
+      setLoading(false);
+    }
+  };
+
   const sendMessage = async (e?: FormEvent) => {
     e?.preventDefault();
     const text = input.trim();
@@ -370,43 +482,46 @@ export const AiMaterialPrompt = ({
       content: text || "📷 Kuva",
       imagePreview: pendingImage?.previewUrl,
     };
-    const newMessages: Message[] = [...messages, userMessage];
-    setMessages(newMessages);
     setInput("");
     const imageToSend = pendingImage;
     setPendingImage(null);
-    setLoading(true);
+    await ask({
+      text,
+      image: imageToSend,
+      history: messages,
+      shown: [...messages, userMessage],
+      location: userLocation,
+    });
+  };
 
-    try {
-      const res = await chat({
-        message: text,
-        history: messages,
-        imageBase64: imageToSend?.base64,
-        imageMimeType: imageToSend?.mimeType,
-        organizationId,
-        useCaseId,
-        locale,
-        currentSelectedCodes: selectedCodesRef.current,
-        currentSelectedFieldValues: selectedFieldValuesRef.current,
-        usageSessionId: getUsageSessionId(),
-      });
-      setMessages([...newMessages, { role: "assistant", content: res.reply }]);
-      onSelectedCodesChange(res.suggestedCodes);
-      if (onSelectedFieldValuesChange) {
-        onSelectedFieldValuesChange(res.suggestedFieldValues ?? {});
-      }
-      setPreparationTips(res.preparationTips);
-    } catch {
-      setMessages([
-        ...newMessages,
-        {
-          role: "assistant",
-          content: dictionary.materials.errorFallback,
-        },
-      ]);
-    } finally {
-      setLoading(false);
+  // Asks the browser for the user's position (only when they press the
+  // button), then asks the question that needed it again, replacing the
+  // answer that asked for the location.
+  const shareLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationDenied(true);
+      return;
     }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setUserLocation(location);
+        setLocationDenied(false);
+
+        let questionIndex = messages.length - 1;
+        while (questionIndex >= 0 && messages[questionIndex].role !== "user") questionIndex--;
+        if (questionIndex < 0) return;
+        const question = messages[questionIndex];
+        ask({
+          text: question.content === "📷 Kuva" ? "" : question.content,
+          history: messages.slice(0, questionIndex),
+          shown: messages.slice(0, questionIndex + 1),
+          location,
+        });
+      },
+      () => setLocationDenied(true),
+      { timeout: 10000, maximumAge: 5 * 60 * 1000 }
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -449,7 +564,7 @@ export const AiMaterialPrompt = ({
         {messages.map((msg, i) => (
           <div
             key={i}
-            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+            className={`flex flex-col gap-2 ${msg.role === "user" ? "items-end" : "items-start"}`}
           >
             <div
               className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed flex flex-col gap-2 ${
@@ -469,16 +584,58 @@ export const AiMaterialPrompt = ({
                 />
               )}
               {msg.content !== "📷 Kuva" && <span>{msg.content}</span>}
+              {msg.locations && msg.locations.length > 0 && (
+                <ol className="list-decimal pl-5 space-y-1">
+                  {msg.locations.map((location) => (
+                    <li key={location.id}>
+                      <span className="font-medium">{location.name}</span>
+                      {location.address && `, ${location.address}`}
+                      {location.distanceMeters !== undefined &&
+                        ` (${formatDistance(location.distanceMeters, locale)})`}
+                    </li>
+                  ))}
+                </ol>
+              )}
             </div>
+            {msg.needsUserLocation && i === messages.length - 1 && !loading && (
+              <div className="flex flex-col gap-1 max-w-[82%]">
+                <Button type="button" variant="outline" size="sm" className="self-start" onClick={shareLocation}>
+                  <LocateFixed className="mr-1.5 h-4 w-4" />
+                  {dictionary.materials.useMyLocation}
+                </Button>
+                {locationDenied && (
+                  <p className="text-xs text-gray-500">{dictionary.materials.locationDenied}</p>
+                )}
+              </div>
+            )}
           </div>
         ))}
 
-        {loading && (
+        {loading && streamingReply && (
           <div className="flex justify-start">
-            <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 flex gap-1 items-center">
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.3s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.15s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" />
+            <div className="max-w-[82%] rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm leading-relaxed bg-gray-100 text-gray-800">
+              <span>{streamingReply}</span>
+            </div>
+          </div>
+        )}
+
+        {loading && !streamingReply && (
+          <div className="flex justify-start">
+            <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 flex gap-2 items-center">
+              <span className="flex gap-1 items-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.3s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:-0.15s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" />
+              </span>
+              {status === "get_choice_info" && (
+                <span className="text-xs text-gray-500">{dictionary.materials.statusChoiceInfo}</span>
+              )}
+              {status === "search_training_materials" && (
+                <span className="text-xs text-gray-500">{dictionary.materials.statusSearching}</span>
+              )}
+              {(status === "find_locations" || status === "find_nearest_locations") && (
+                <span className="text-xs text-gray-500">{dictionary.materials.statusLocations}</span>
+              )}
             </div>
           </div>
         )}
@@ -665,6 +822,17 @@ export const AiMaterialPrompt = ({
               </li>
             ))}
           </ul>
+        )}
+
+        {previewLocations.length > 0 && (
+          <ChatMapPreview
+            // New locations start with every item collapsed.
+            key={previewLocations.map((l) => l.id).join(",")}
+            locations={previewLocations}
+            userLocation={userLocation}
+            hrefFor={buildResultsHref}
+            onNavigate={onResultsNavigate}
+          />
         )}
 
         <Button asChild size="lg" className="w-full mt-1">

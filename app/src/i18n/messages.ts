@@ -15,6 +15,8 @@ const baseFi = {
   common: {
     recommended: "Suositeltu",
     openProjectGithub: "Tutustu projektiin GitHubissa",
+    showGuide: "Näytä ohjeet",
+    hideGuide: "Piilota ohjeet",
   },
   aiTransparency: {
     title: "Tekoälyä käyttävä toiminto",
@@ -249,6 +251,26 @@ const baseFi = {
     statusRunning: "Käynnissä",
     datasourcesPageTitle: "Datayhteydet",
     datasourcesIntro: "Liitä ja hallitse käyttötapauksen datayhteyksiä.",
+    datasourcesGuideTitle: "Mitä datayhteyksillä tehdään?",
+    datasourcesGuideDescription:
+      "Datayhteys tuo kohteet kartalle ulkoisesta rajapinnasta, jolloin niitä ei tarvitse lisätä käsin. Luo kohdetyypit ja niiden kentät ennen datayhteyttä.",
+    datasourcesGuideSteps: [
+      {
+        title: "Yhdistä rajapintaan",
+        description:
+          "Anna rajapinnan osoite, formaatti (JSON, GeoJSON tai WFS) ja tarvittaessa tunnistautuminen. Testaa yhteys ennen jatkamista.",
+      },
+      {
+        title: "Mäppää kentät",
+        description:
+          "Valitse kohdetyyppi ja kerro, mistä lähdekentistä luetaan koordinaatit, nimi ja tunniste. Liitä loput lähdekentät tyypin kenttiin.",
+      },
+      {
+        title: "Aja synkronointi",
+        description:
+          "Käynnistä ajo käsin tai määritä sille aikataulu, jolloin data päivittyy automaattisesti. Ajo lisää uudet kohteet ja päivittää muuttuneet, ja lähteestä poistuneet kohteet poistetaan myös kartalta. Tulokset näet lokeista.",
+      },
+    ],
     attachDatasource: "+ Liitä datayhteys",
     datasourcesListTitle: "Datayhteydet",
     datasourcesListDescription:
@@ -281,6 +303,26 @@ const baseFi = {
     deleteConfirmUnnamed:
       "Oletko varma, että haluat poistaa tämän kohteen? Tätä ei voi perua.",
     delete: "Poista",
+    guideTitle: "Mitä kohteilla tehdään?",
+    guideDescription:
+      "Kohteet ovat kartalla näkyviä paikkoja. Jokainen kohde kuuluu yhteen kohdetyyppiin, ja sen tiedot täytetään tyypin kenttien mukaan.",
+    guideSteps: [
+      {
+        title: "Lisää kohteita käsin",
+        description:
+          "Valitse Lisää kohde ja osoita sijainti kartalta. Valitse sitten kohdetyyppi ja täytä nimi, osoite ja tyypin kentät.",
+      },
+      {
+        title: "Hae ja muokkaa",
+        description:
+          "Hae kohdetta nimellä tai suodata kohdetyypin mukaan. Avaa kohde muokattavaksi listalta tai klikkaamalla sitä kartalla.",
+      },
+      {
+        title: "Huomioi datayhteyksien kohteet",
+        description:
+          "Datayhteyksistä tuodut kohteet päivittyvät jokaisessa synkronoinnissa. Käsin tehdyt muutokset voivat korvautua, joten korjaa tiedot mieluummin lähteeseen.",
+      },
+    ],
   },
   adminLocationPanel: {
     addLocation: "Lisää kohde",
@@ -370,6 +412,26 @@ const baseFi = {
     delete: "Poista",
     noUploadedMaterials: "Taustatietoja ei ole vielä lisätty.",
     deleteFailed: "Poisto epäonnistui.",
+    guideTitle: "Miten tekoälychat toimii?",
+    guideDescription:
+      "Chat auttaa loppukäyttäjää löytämään oikeat kohteet. Se perustaa vastauksensa kohdetyyppien kenttiin ja tällä sivulla lisättyihin taustatietoihin.",
+    guideSteps: [
+      {
+        title: "Käyttäjä kertoo tarpeensa",
+        description:
+          "Käyttäjä kuvailee tavaroita tai lähettää kuvan. Chat valitsee niille sopivat monivalintakenttien vaihtoehdot ja näyttää kartalla kohteet, jotka ottavat ne vastaan.",
+      },
+      {
+        title: "Kirjoita vaihtoehdoille lisätiedot",
+        description:
+          "Kohdetyyppien kentissä vaihtoehdoille kirjoitetut lisätiedot ovat chatin ensisijainen lähde. Chat vastaa vaihtoehdosta vain niiden perusteella.",
+      },
+      {
+        title: "Lisää taustatiedostoja",
+        description:
+          "Chat hakee tiedostoista avainsanoilla esimerkiksi sääntöjä ja aukioloaikoja. Käytä selkeitä otsikoita ja samoja sanoja kuin käyttäjät.",
+      },
+    ],
   },
   datasourceEditor: {
     editTitle: "Muokkaa datalähdettä",
@@ -675,6 +737,13 @@ const baseFi = {
     loadingMaterials: "Haetaan materiaaleja...",
     greetingFallback: "Hei! Kerro mitä sinulla on kierrätettävänä.",
     errorFallback: "Jokin meni pieleen. Kokeile hetken kuluttua uudelleen.",
+    statusChoiceInfo: "Haetaan lisätietoja…",
+    statusSearching: "Haetaan ohjeista…",
+    statusLocations: "Haetaan kohteita…",
+    useMyLocation: "Käytä sijaintiani",
+    yourLocation: "Oma sijaintisi",
+    showOnMap: "Kartalle",
+    locationDenied: "Sijaintia ei saatu. Salli sijainti selaimen asetuksista tai kerro, missä päin olet.",
     placeholder: "Kirjoita viesti tai ota kuva... (Enter lähettää)",
     imageAltSent: "Lähetetty kuva",
     imageAltSelected: "Valittu kuva",
@@ -776,6 +845,8 @@ const baseFi = {
   api: {
     chatUnavailable: "Palvelu ei ole tällä hetkellä käytettävissä",
     chatError: "Virhe chat-palvelussa",
+    chatRefusal:
+      "En pysty auttamaan tämän kanssa. Kerro tai kuvaa, mitä tavaroita haluat kierrättää.",
     pricingGreeting:
       "Hei! Kerro organisaatiosi koko, käyttötapaus tai datalähteiden määrä.",
   },
@@ -783,6 +854,7 @@ const baseFi = {
     openingHours: "Aukioloajat",
     materials: "Materiaalit",
     openInGoogleMaps: "Avaa Google Mapsissa",
+    distanceAway: "{distance} päässä",
     additionalDetails: "Lisätiedot",
   },
   pricingPlans: [
@@ -884,6 +956,26 @@ const baseFi = {
     deleteSuccess: "Kohdetyyppi poistettu",
     deleteFailed: "Kohdetyypin poisto epäonnistui",
     deleteInUse: "Kohdetyyppi on käytössä. Siirrä kohteet ja tietolähteet toiseen tyyppiin ja poista tai siirrä sen kenttäarvot ja kenttäkytkennät ennen poistoa.",
+    guideTitle: "Mitä kohdetyypeillä tehdään?",
+    guideDescription:
+      "Kohdetyyppi kertoo, millaisia kohteita kartalla on ja mitä tietoja niistä kerätään. Jokainen kohde kuuluu yhteen tyyppiin.",
+    guideSteps: [
+      {
+        title: "Luo tyyppi jokaiselle kohdelajille",
+        description:
+          "Esimerkiksi kierrätyspisteet ja myymälät omina tyyppeinään. Kun tyyppejä on useampi, kartan käyttäjä voi suodattaa kohteita tyypin mukaan.",
+      },
+      {
+        title: "Määritä tyypin kentät",
+        description:
+          "Valitse kentät: monivalinta, tekstikenttä, osoite tai aukioloajat. Kenttien arvot näkyvät kohteen tiedoissa kartalla.",
+      },
+      {
+        title: "Rakenna suodattimet monivalinnoilla",
+        description:
+          "Monivalintakentän vaihtoehdoista tulee kartan suodattimia. Vaihtoehdoille voi antaa värin, ikonin ja lisätiedon.",
+      },
+    ],
   },
 };
 
@@ -909,6 +1001,8 @@ const baseEn = {
   common: {
     recommended: "Recommended",
     openProjectGithub: "Explore the project on GitHub",
+    showGuide: "Show guide",
+    hideGuide: "Hide guide",
   },
   languageSwitcher: { label: "Language", fi: "FI", en: "EN" },
   auth: {
@@ -934,6 +1028,13 @@ const baseEn = {
     loadingMaterials: "Loading materials...",
     greetingFallback: "Hi! Tell me what you want to recycle.",
     errorFallback: "Something went wrong. Please try again in a moment.",
+    statusChoiceInfo: "Looking up details…",
+    statusSearching: "Searching the guides…",
+    statusLocations: "Looking up locations…",
+    useMyLocation: "Use my location",
+    yourLocation: "Your location",
+    showOnMap: "Map",
+    locationDenied: "Could not get your location. Allow location access in the browser or tell me where you are.",
     placeholder: "Write a message or take a photo... (Enter sends)",
     imageAltSent: "Sent image",
     imageAltSelected: "Selected image",
@@ -1178,6 +1279,26 @@ const baseEn = {
     statusRunning: "Running",
     datasourcesPageTitle: "Data connections",
     datasourcesIntro: "Attach and manage the use case's data connections.",
+    datasourcesGuideTitle: "What are data connections for?",
+    datasourcesGuideDescription:
+      "A data connection brings objects to the map from an external API, so they don't have to be added by hand. Create the object types and their fields before the connection.",
+    datasourcesGuideSteps: [
+      {
+        title: "Connect to an API",
+        description:
+          "Enter the API address, format (JSON, GeoJSON or WFS) and authentication if needed. Test the connection before continuing.",
+      },
+      {
+        title: "Map the fields",
+        description:
+          "Choose an object type and tell which source fields hold the coordinates, name and identifier. Map the remaining source fields to the type's fields.",
+      },
+      {
+        title: "Run a sync",
+        description:
+          "Start a run manually or set a schedule to keep the data updated automatically. A run adds new objects and updates changed ones, and objects removed from the source are also removed from the map. Results are shown in the logs.",
+      },
+    ],
     attachDatasource: "+ Attach data connection",
     datasourcesListTitle: "Data connections",
     datasourcesListDescription:
@@ -1210,6 +1331,26 @@ const baseEn = {
     deleteConfirmUnnamed:
       "Are you sure you want to delete this location? This cannot be undone.",
     delete: "Delete",
+    guideTitle: "What are objects for?",
+    guideDescription:
+      "Objects are the places shown on the map. Every object belongs to one object type, and its details follow that type's fields.",
+    guideSteps: [
+      {
+        title: "Add objects manually",
+        description:
+          "Choose Add location and point to the spot on the map. Then pick an object type and fill in the name, address and the type's fields.",
+      },
+      {
+        title: "Search and edit",
+        description:
+          "Search by name or filter by object type. Open an object for editing from the list or by clicking it on the map.",
+      },
+      {
+        title: "Mind objects from data connections",
+        description:
+          "Objects imported from data connections are updated on every sync. Manual changes may be overwritten, so fix the data at the source instead.",
+      },
+    ],
   },
   adminLocationPanel: {
     ...baseFi.adminLocationPanel,
@@ -1301,6 +1442,26 @@ const baseEn = {
     delete: "Delete",
     noUploadedMaterials: "No reference files have been added yet.",
     deleteFailed: "Delete failed.",
+    guideTitle: "How does the AI chat work?",
+    guideDescription:
+      "The chat helps end users find the right objects. It bases its answers on the object types' fields and the reference files added on this page.",
+    guideSteps: [
+      {
+        title: "The user describes their need",
+        description:
+          "The user describes items or sends a photo. The chat picks the matching multi-select choices and shows the objects on the map that accept them.",
+      },
+      {
+        title: "Write details for choices",
+        description:
+          "Details written for choices in the object types' fields are the chat's primary source. The chat answers about a choice based on those details only.",
+      },
+      {
+        title: "Add reference files",
+        description:
+          "The chat searches the files by keyword for things like rules and opening hours. Use clear headings and the same words your users use.",
+      },
+    ],
   },
   datasourceEditor: {
     editTitle: "Edit data source",
@@ -1627,6 +1788,7 @@ const baseEn = {
     openingHours: "Opening hours",
     materials: "Materials",
     openInGoogleMaps: "Open in Google Maps",
+    distanceAway: "{distance} away",
     additionalDetails: "Additional details",
   },
   pricingPlans: [
@@ -1728,6 +1890,26 @@ const baseEn = {
     deleteSuccess: "Object type deleted",
     deleteFailed: "Could not delete object type",
     deleteInUse: "This object type is in use. Move its locations and data sources to another type and remove or transfer its field values and field mappings before deleting it.",
+    guideTitle: "What are object types for?",
+    guideDescription:
+      "An object type describes what kind of objects appear on the map and what information is collected about them. Every object belongs to exactly one type.",
+    guideSteps: [
+      {
+        title: "Create a type for each kind of object",
+        description:
+          "For example, recycling points and shops as separate types. With more than one type, map users can filter objects by type.",
+      },
+      {
+        title: "Define the type's fields",
+        description:
+          "Choose the fields: multi-select, text field, address or opening hours. Field values are shown in the object's details on the map.",
+      },
+      {
+        title: "Build filters with multi-selects",
+        description:
+          "The choices of a multi-select field become map filters. Each choice can have a color, an icon and extra info.",
+      },
+    ],
   },
 };
 

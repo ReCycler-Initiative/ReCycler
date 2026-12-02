@@ -1,5 +1,6 @@
 "use client";
 
+import { PageGuide } from "@/components/admin/page-guide";
 import { PageIntro } from "@/components/admin/page-intro";
 import { PageTemplate } from "@/components/admin/page-template";
 import { Button } from "@/components/ui/button";
@@ -60,6 +61,12 @@ const LocationTypesPage = () => {
             </Link>
           </Button>
         }
+      />
+      <PageGuide
+        id="location-types"
+        title={messages.adminLocationTypesListPage.guideTitle}
+        description={messages.adminLocationTypesListPage.guideDescription}
+        steps={messages.adminLocationTypesListPage.guideSteps}
       />
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 h-32 text-muted-foreground">
