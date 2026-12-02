@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ReCycler-arkkitehtuuri",
+    "quality_profile": "showcase",
+    "output": "docs/architecture/recycler-overview/recycler-architecture.html",
+    "repository": {
+      "url": "https://github.com/ReCycler-Initiative/ReCycler.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "9ebc2dc1c07f94e71b3284b252c68d0bb9987a50"
+    }
+  },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "Käyttäjä",
+      "sublabel": "julkinen palvelu · ylläpito",
+      "pos": [40, 302],
+      "size": [150, 64]
+    },
+    {
+      "id": "web-ui",
+      "type": "frontend",
+      "label": "Next.js-käyttöliittymä",
+      "sublabel": "React 19 · kartta ja hallinta",
+      "pos": [250, 300],
+      "size": [190, 68],
+      "sources": [
+        { "path": "app/package.json", "line": 39, "end_line": 48 },
+        { "path": "app/src/components/map/locations-map.tsx", "line": 735, "end_line": 751 }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Next.js API",
+      "sublabel": "Route Handlers · REST",
+      "pos": [535, 300],
+      "size": [180, 68],
+      "sources": [
+        { "path": "app/src/app/api/organizations/[organizationId]/use_cases/[useCaseId]/locations/route.ts", "line": 7, "end_line": 45 },
+        { "path": "app/src/app/api/chat/route.ts", "line": 68, "end_line": 76 },
+        { "path": "app/src/app/api/etl/collection_spots/route.ts", "line": 23, "end_line": 55 }
+      ]
+    },
+    {
+      "id": "postgres-postgis",
+      "type": "database",
+      "label": "PostgreSQL + PostGIS",
+      "sublabel": "Knex · pysyvä data",
+      "pos": [825, 300],
+      "size": [190, 68],
+      "sources": [
+        { "path": "app/knexfile.ts", "line": 11, "end_line": 30 },
+        { "path": "app/docker-compose.yml", "line": 3, "end_line": 13 },
+        { "path": "app/migrations/20240802163811_add_postgis_extension.ts", "line": 3, "end_line": 7 }
+      ]
+    },
+    {
+      "id": "auth0",
+      "type": "security",
+      "label": "Auth0",
+      "sublabel": "istunnot · organisaatiojäsenyys",
+      "pos": [535, 82],
+      "size": [180, 64],
+      "sources": [
+        { "path": "app/src/lib/auth0.ts", "line": 9, "end_line": 16 },
+        { "path": "app/src/lib/authorization.ts", "line": 22, "end_line": 38 },
+        { "path": "app/src/lib/authorization.ts", "line": 60, "end_line": 84 }
+      ]
+    },
+    {
+      "id": "mapbox",
+      "type": "cloud",
+      "label": "Mapbox",
+      "sublabel": "kartta · karttatyylit",
+      "pos": [250, 508],
+      "size": [190, 64],
+      "sources": [
+        { "path": "app/package.json", "line": 39, "end_line": 48 },
+        { "path": "app/src/components/map/locations-map.tsx", "line": 738, "end_line": 751 }
+      ]
+    },
+    {
+      "id": "kierratys-api",
+      "type": "external",
+      "label": "Kierrätysrajapinta",
+      "sublabel": "sivutettu materiaalidata",
+      "pos": [535, 508],
+      "size": [180, 64],
+      "sources": [
+        { "path": "app/src/app/api/etl/collection_spots/route.ts", "line": 8, "end_line": 10 },
+        { "path": "app/src/app/api/etl/collection_spots/route.ts", "line": 23, "end_line": 55 }
+      ]
+    },
+    {
+      "id": "openai",
+      "type": "external",
+      "label": "OpenAI API",
+      "sublabel": "chat completions",
+      "pos": [825, 82],
+      "size": [190, 64],
+      "sources": [
+        { "path": "app/src/app/api/chat/route.ts", "line": 68, "end_line": 74 },
+        { "path": "app/src/app/api/chat/route.ts", "line": 231, "end_line": 241 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "user-to-ui", "from": "people", "to": "web-ui", "label": "selainkäyttö" },
+    { "id": "ui-to-api", "from": "web-ui", "to": "api", "label": "REST /api", "variant": "emphasis" },
+    { "id": "api-to-db", "from": "api", "to": "postgres-postgis", "label": "Knex / SQL" },
+    { "id": "api-to-auth0", "from": "api", "to": "auth0", "label": "istunto · jäsenyys", "variant": "security" },
+    { "id": "ui-to-mapbox", "from": "web-ui", "to": "mapbox", "label": "karttanäkymä" },
+    { "id": "api-to-kierratys", "from": "api", "to": "kierratys-api", "label": "sivutettu ETL", "variant": "dashed" },
+    { "id": "api-to-openai", "from": "api", "to": "openai", "label": "Chat Completions" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Käyttöliittymä ja rajapinnat",
+      "items": [
+        "Selain käyttää Next.js-käyttöliittymää; sijaintinäkymä hakee GeoJSONin organisaatio- ja käyttötapauskohtaisesta API-reitistä.",
+        "Next.js Route Handlers palvelevat sekä REST-kutsuja että ulkoisia integraatioita saman sovelluksen sisällä."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Tallennus ja kartta",
+      "items": [
+        "Knex muodostaa PostgreSQL-yhteyden; Docker Compose käynnistää PostGIS-tietokannan paikallisessa kehityksessä.",
+        "Sijaintirajapinta muuntaa geometrioita GeoJSONiksi; selain piirtää kartan Mapbox GL:llä."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Integraatiot ja pääsynhallinta",
+      "items": [
+        "Organisaatioiden sijaintirajapinta tarkistaa Auth0-istunnon ja jäsenyyden; middleware käsittelee lisäksi kirjautumattomat reitit.",
+        "POST /api/chat käyttää OpenAI Chat Completions -rajapintaa. Kierrätys-ETL hakee sivutettua dataa KIERRATYS_API_URL-osoitteesta.",
+        "ETL-ajastinta tai sen ulkoista käynnistäjää ei osoiteta tässä koodikannassa."
+      ]
+    }
+  ]
+}

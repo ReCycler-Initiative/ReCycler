@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fdd2690e-8e78-4203-ac2d-96507b4e5f4d",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+  "output": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-architecture.html",
+  "specification": {
+    "sha256": "10d88a27e73f1ce889816449d6baf3077ca4fcab56d852df5f2d987a526d4061",
+    "bytes": 5560
+  },
+  "artifact": {
+    "sha256": "315e150156c62c144accb012ae8ca8ab6bb15a23a2c16e6825e6eccbd71969dc",
+    "bytes": 847577
+  }
+}

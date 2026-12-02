@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "browser-check",
+  "evidenceKind": "automated-browser",
+  "status": "fail",
+  "visualReview": "not-requested",
+  "provenance": "unsupported",
+  "deliveryReceiptId": "cb055101-6a56-4c2e-8dc2-6d1b8e38f1b8",
+  "artifact": {
+    "path": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+    "sha256": "315e150156c62c144accb012ae8ca8ab6bb15a23a2c16e6825e6eccbd71969dc",
+    "bytes": 847577
+  },
+  "state": {
+    "detail": "read",
+    "motion": "still"
+  },
+  "chrome": {
+    "status": "available",
+    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  },
+  "diagnostics": [
+    {
+      "code": "delivery/provenance-hardlink-unsupported",
+      "severity": "error",
+      "message": "Delivery provenance is hard-linked and cannot prove that every linked name was updated atomically.",
+      "subject": {
+        "artifact": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+        "provenance": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.delivery.json"
+      },
+      "evidence": {
+        "links": "2"
+      },
+      "supportedFixes": [
+        "remove extra hard links to the provenance sidecar, then rerun deliver"
+      ]
+    }
+  ],
+  "containment": {
+    "status": "fail",
+    "policy": "fit-or-reader-declared-readable-vertical-scroll",
+    "viewports": []
+  },
+  "themeStates": {
+    "status": "fail",
+    "viewports": []
+  },
+  "readability": {
+    "status": "fail",
+    "minimumProjectedNodeTextPx": 6,
+    "viewports": []
+  },
+  "viewerChrome": {
+    "status": "fail",
+    "viewports": []
+  },
+  "captures": {
+    "status": "not-requested",
+    "screenshots": [],
+    "contactSheet": null
+  },
+  "sidecars": {
+    "receipt": "recycler-architecture.browser-check.json",
+    "files": []
+  },
+  "error": "Delivery provenance is hard-linked and cannot prove that every linked name was updated atomically."
+}

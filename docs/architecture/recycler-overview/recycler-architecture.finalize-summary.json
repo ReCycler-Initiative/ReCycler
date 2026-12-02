@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "running",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+    "sha256": "2586204014988cbc9b788a1ad2fd033c70fd0794cfd2ea86c552bf033f887cef",
+    "bytes": 5578
+  },
+  "artifact": {
+    "path": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+    "sha256": "315e150156c62c144accb012ae8ca8ab6bb15a23a2c16e6825e6eccbd71969dc",
+    "bytes": 847577
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.finalize.json",
+    "summaryReceipt": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

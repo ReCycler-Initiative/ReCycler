@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "running",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-11-06T13:02:47.469Z",
+  "specification": {
+    "path": "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+    "sha256": "2586204014988cbc9b788a1ad2fd033c70fd0794cfd2ea86c552bf033f887cef",
+    "bytes": 5578
+  },
+  "artifact": {
+    "path": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+    "sha256": "315e150156c62c144accb012ae8ca8ab6bb15a23a2c16e6825e6eccbd71969dc",
+    "bytes": 847577
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/Users/jussi.niilahti/.nvm/versions/node/v22.16.0/bin/node",
+        "/Users/jussi.niilahti/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+        "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/jussi.niilahti/Documents/github/ReCycler",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "2586204014988cbc9b788a1ad2fd033c70fd0794cfd2ea86c552bf033f887cef",
+          "bytes": 5578
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 629,
+      "command": [
+        "/Users/jussi.niilahti/.nvm/versions/node/v22.16.0/bin/node",
+        "/Users/jussi.niilahti/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+        "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/jussi.niilahti/Documents/github/ReCycler",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "cb055101-6a56-4c2e-8dc2-6d1b8e38f1b8",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+        "output": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+        "specification": {
+          "sha256": "2586204014988cbc9b788a1ad2fd033c70fd0794cfd2ea86c552bf033f887cef",
+          "bytes": 5578
+        },
+        "artifact": {
+          "sha256": "315e150156c62c144accb012ae8ca8ab6bb15a23a2c16e6825e6eccbd71969dc",
+          "bytes": 847577
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/ReCycler-Initiative/ReCycler",
+          "revision": "9ebc2dc1c07f94e71b3284b252c68d0bb9987a50",
+          "references": 17
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 102,
+      "command": [
+        "/Users/jussi.niilahti/.nvm/versions/node/v22.16.0/bin/node",
+        "/Users/jussi.niilahti/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.html",
+        "artifact": {
+          "sha256": "315e150156c62c144accb012ae8ca8ab6bb15a23a2c16e6825e6eccbd71969dc",
+          "bytes": 847577
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 24,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 7.5,
+            "maxBends": 3,
+            "routesOverSuggestedBends": 1,
+            "maxStretch": 1.287,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 24,
+            "minInteriorSegmentPx": 56,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "user-to-ui",
+                  "from": "people",
+                  "to": "web-ui",
+                  "label": "selainkäyttö",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "bends": 3,
+                "stretch": 1.287
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 82,
+            "emptyTopRatio": 0.128,
+            "occupiedTop": 82,
+            "viewBoxTop": 0,
+            "canvasHeight": 640,
+            "typicalNodeHeight": 64,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 989.0625,
+            "actualBudgetPx": 989.0625,
+            "actualReaderWidth": 1019.0625,
+            "desiredReaderWidth": 1019.0625,
+            "viewportCap": 1376,
+            "limit": "source-size",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "edge",
+              "id": "user-to-ui",
+              "from": "people",
+              "to": "web-ui"
+            },
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 7.5,
+            "semanticTextCount": 23
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "cb055101-6a56-4c2e-8dc2-6d1b8e38f1b8"
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.finalize.json",
+    "summaryReceipt": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-overview/recycler-architecture.finalize-summary.json"
+  },
+  "visualReview": "not-requested"
+}

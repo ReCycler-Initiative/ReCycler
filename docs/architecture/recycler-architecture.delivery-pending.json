@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "0132c2ef-dcdd-4ee7-b0f1-cf1a49798991",
+  "input": "/Users/jussi.niilahti/Documents/github/ReCycler/.archify/architecture-recycler-20261106-145903/candidate.json",
+  "output": "/Users/jussi.niilahti/Documents/github/ReCycler/docs/architecture/recycler-architecture.html"
+}
