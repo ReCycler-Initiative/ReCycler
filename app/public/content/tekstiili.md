@@ -1,4 +1,4 @@
-# Tekstiili
+# Vaatekeräys
 
 Tekstiilijätteiden asianmukainen lajittelu ja kierrätys ovat tärkeitä ympäristön suojelemiseksi ja luonnonvarojen säästämiseksi. Käyttökelpoiset, ehjät ja puhtaat vaatteet sekä kodintekstiilit kannattaa myydä tai lahjoittaa uudelleenkäyttöön. Rikkinäiset tai loppuun kuluneet tekstiilit voidaan kierrättää poistotekstiilinä, mikäli alueellasi on siihen keräysmahdollisuus. Muussa tapauksessa ne kuuluvat sekajätteeseen.
 
@@ -16,7 +16,7 @@ Noudata aina alueellisia ja keräyspistekohtaisia ohjeita!
 **EI:**
 
 - likaiset, märät tai homeiset tekstiilit
-- rikkinäiset vaatteet ja tekstiilit (ellei alueellasi ole poistotekstiilin keräystä)
+- rikkinäiset vaatteet ja tekstiilit → poistotekstiilin keräykseen paikallisten ohjeiden mukaan, ei vaatekeräykseen
 - matot, tyynyt, peitot, pehmusteet ja pehmolelut
 - alusvaatteet, sukat ja sukkahousut
 
@@ -30,12 +30,14 @@ Käyttökelpoiset tekstiilit voi viedä vaatekeräyspisteisiin, kierrätyskeskuk
 
 **Käsittely:**
 
-Kerätyt tekstiilit lajitellaan käyttökelpoisuuden mukaan. Hyväkuntoiset vaatteet ohjataan uudelleenkäyttöön myymälöiden tai hyväntekeväisyysjärjestöjen kautta. Poistotekstiilit käsitellään mekaanisesti tai kemiallisesti, jolloin niistä saadaan kierrätyskuitua uusien tuotteiden valmistukseen.
+Vaatekeräykseen tuodut tekstiilit lajitellaan käyttökelpoisuuden mukaan. Hyväkuntoiset vaatteet ohjataan uudelleenkäyttöön myymälöiden tai hyväntekeväisyysjärjestöjen kautta. Poistotekstiili kerätään erikseen, ja sen käsittelyssä saadaan kierrätyskuitua uusien tuotteiden valmistukseen.
 
 **Hyödyntäminen:**
 
 Uudelleenkäytettävät tekstiilit päätyvät myyntiin kotimaassa tai ulkomailla. Kierrätyskuidusta voidaan valmistaa esimerkiksi eristeitä, akustiikkalevyjä, suodatinkankaita ja uusia lankoja. Näin vähennetään tekstiilijätteen määrää ja säästetään luonnonvaroja.
 
 **Lisätietoa:**
+
+Valitse ReCycler-palvelussa **"Vaatekeräys"**, kun etsit vastaanottopistettä ehjille ja käyttökelpoisille vaatteille. **"Poistotekstiili"** on erillinen kategoria käytöstä poistettaville tekstiileille.
 
 Tekstiilien kierrätysmahdollisuudet vaihtelevat alueittain. Tarkista paikalliset ohjeet ja keräyspisteet oman jätehuoltoyhtiösi verkkosivuilta tai Kierratys.info-palvelusta. Kierrättämällä tekstiilit oikein edistät kestävää kehitystä ja vähennät ympäristökuormitusta.

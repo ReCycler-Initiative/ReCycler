@@ -53,6 +53,14 @@ Category icons can be selected for each multiple-choice option in the object-typ
 
 Run the focused icon-settings regression checks with `npx tsx --test scripts/icon-settings.test.ts`.
 
+### Material category names
+
+The packaging categories are displayed as Kartonkipakkaukset / Carton packaging, Muovipakkaukset / Plastic packaging, and Lasipakkaukset / Glass packaging. Aaltopahvi / Corrugated cardboard remains a separate category. Other categories are Vaatekeräys / Clothing collection (usable clothing for reuse, separate from Poistotekstiili / Discarded textile), Suurikokoinen sekajäte / Bulky mixed waste (such as unusable furniture and mattresses), and Ajoneuvoakut / Vehicle batteries (including electric bicycle batteries, subject to point-specific acceptance). Renaming vehicle batteries does not certify that existing lead-acid collection points accept other chemistries; users must verify acceptance with the recipient.
+
+Shared material translations recognize previous Finnish and English names, including Pahvi / Cardboard, Isot pahvipakkaukset / Large cardboard packaging, Tekstiili / Textile, Muu jäte / Other waste, and Ajoneuvoakut (lyijy) / Vehicle batteries (lead-acid), so existing saved choices continue to work without rewriting stored values or changing material codes.
+
+Run the focused localization regression checks with `npx tsx --test scripts/material-translations.test.ts`.
+
 ### Use-case usage analytics
 
 The use-case administration Usage statistics page collects map views, configured map-filter selections, and coarse AI chat topic counts after the usage-events migration has been applied. Run `npm run migrate` whenever deploying schema changes. Analytics does not store chat text, images, or free-form search terms; see [the usage analytics architecture](../docs/architecture/usage_analytics.md) for the event model, privacy boundaries, access checks, and current retention limitations. New deployments start with empty usage statistics; existing analytics are not backfilled.

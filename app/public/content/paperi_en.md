@@ -19,9 +19,9 @@ Always follow regional and collection-point-specific instructions. The following
 **NO:**
 
 - wet or dirty paper → mixed waste
-- carton/cardboard packaging → carton recycling
+- carton packaging → carton packaging recycling
 - aluminum-coated or plastic-coated paper → mixed waste
-- corrugated cardboard → cardboard collection
+- corrugated cardboard → corrugated cardboard collection
 
 Paper waste should be kept dry and clean before recycling. From the collection points, paper is transported to processing facilities, where it is sorted, cleaned, and processed into new products.
 

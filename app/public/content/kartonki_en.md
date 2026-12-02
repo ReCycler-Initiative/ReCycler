@@ -1,4 +1,4 @@
-# Carton
+# Carton packaging
 
 It is important to recycle cardboard packaging, as it provides valuable raw material for making new products. Recycled cardboard can be used, for example, to make paper, core board, or new packaging. Take all used cardboard packaging to the proper collection points.
 
@@ -30,4 +30,4 @@ Cardboard packaging yields recyclable fiber that can be used, for example, to ma
 
 **Finding a recycling point:**
 
-If you have cardboard waste to recycle, find the nearest recycling point in the ReCycler service by selecting the category **“Cardboard”** and checking the collection points available in your area.
+If you have carton packaging to recycle, find the nearest recycling point in the ReCycler service by selecting the category **“Carton packaging”** and checking the collection points available in your area.

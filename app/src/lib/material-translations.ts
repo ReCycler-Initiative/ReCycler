@@ -1,23 +1,54 @@
 import { Locale } from "@/i18n/messages";
 import { Material } from "@/types";
 
-const materialNameTranslations: Record<number, { fi: string; en: string }> = {
+const materialNameTranslations: Record<
+  number,
+  { fi: string; en: string; aliases?: string[] }
+> = {
   100: { fi: "Sekajäte", en: "Mixed waste" },
   101: { fi: "Puutarhajäte", en: "Garden waste" },
   102: { fi: "Energiajäte", en: "Energy waste" },
   103: { fi: "Paperi", en: "Paper" },
-  104: { fi: "Pahvi", en: "Cardboard" },
-  105: { fi: "Kartonki", en: "Carton" },
+  104: {
+    fi: "Aaltopahvi",
+    en: "Corrugated cardboard",
+    aliases: ["Pahvi", "Cardboard", "Isot pahvipakkaukset", "Large cardboard packaging"],
+  },
+  105: {
+    fi: "Kartonkipakkaukset",
+    en: "Carton packaging",
+    aliases: ["Kartonki", "Carton", "Cardboard packaging"],
+  },
   106: { fi: "Metalli", en: "Metal" },
-  107: { fi: "Lasi", en: "Glass" },
+  107: {
+    fi: "Lasipakkaukset",
+    en: "Glass packaging",
+    aliases: ["Lasi", "Glass"],
+  },
   108: { fi: "Vaarallinen jäte", en: "Hazardous waste" },
   109: { fi: "Sähkölaitteet (SER)", en: "Electronics (WEEE)" },
   110: { fi: "Kannettavat akut ja paristot", en: "Portable batteries" },
-  111: { fi: "Muovi", en: "Plastic" },
+  111: {
+    fi: "Muovipakkaukset",
+    en: "Plastic packaging",
+    aliases: ["Muovi", "Plastic"],
+  },
   112: { fi: "Biojäte", en: "Biowaste" },
-  113: { fi: "Tekstiili", en: "Textile" },
-  114: { fi: "Muu jäte", en: "Other waste" },
-  115: { fi: "Ajoneuvoakut (lyijy)", en: "Vehicle batteries (lead-acid)" },
+  113: {
+    fi: "Vaatekeräys",
+    en: "Clothing collection",
+    aliases: ["Tekstiili", "Textile", "Textiles"],
+  },
+  114: {
+    fi: "Suurikokoinen sekajäte",
+    en: "Bulky mixed waste",
+    aliases: ["Muu jäte", "Other waste"],
+  },
+  115: {
+    fi: "Ajoneuvoakut",
+    en: "Vehicle batteries",
+    aliases: ["Ajoneuvoakut (lyijy)", "Vehicle batteries (lead-acid)"],
+  },
   116: { fi: "Lamput", en: "Lamps" },
   117: { fi: "Puu", en: "Wood" },
   118: { fi: "Kyllästetty puu", en: "Pressure-treated wood" },
@@ -71,7 +102,7 @@ export const materialNameMatches = (
     return false;
   }
 
-  return [translation.fi, translation.en].some(
+  return [translation.fi, translation.en, ...(translation.aliases ?? [])].some(
     (name) => normalizeMaterialText(name) === normalizedCandidate
   );
 };
@@ -84,7 +115,7 @@ export const localizeMaterialNameCandidate = (
 
   for (const translation of Object.values(materialNameTranslations)) {
     if (
-      [translation.fi, translation.en].some(
+      [translation.fi, translation.en, ...(translation.aliases ?? [])].some(
         (name) => normalizeMaterialText(name) === normalizedCandidate
       )
     ) {

@@ -204,6 +204,7 @@ const rawNameIconMap: Record<string, { baseHex: string; icon: ReactNode }> = {
   "ajoneuvoakku (lyijy)": { baseHex: "#d9001e", icon: <CarBattery /> },
   "vehicle batteries (lead-acid)": { baseHex: "#d9001e", icon: <CarBattery /> },
   "vehicle battery (lead-acid)": { baseHex: "#d9001e", icon: <CarBattery /> },
+  "vehicle batteries": { baseHex: "#d9001e", icon: <CarBattery /> },
   energiajäte: { baseHex: "#000000", icon: <EnergyWaste /> },
   "energy waste": { baseHex: "#000000", icon: <EnergyWaste /> },
   "kannettavat akut ja paristot": {
@@ -213,16 +214,23 @@ const rawNameIconMap: Record<string, { baseHex: string; icon: ReactNode }> = {
   "portable batteries": { baseHex: "#d9001e", icon: <SmallBattery /> },
   kartonki: { baseHex: "#176eb1", icon: <Carton /> },
   carton: { baseHex: "#176eb1", icon: <Carton /> },
+  kartonkipakkaukset: { baseHex: "#176eb1", icon: <Carton /> },
+  "carton packaging": { baseHex: "#176eb1", icon: <Carton /> },
+  "cardboard packaging": { baseHex: "#176eb1", icon: <Carton /> },
   "kyllästetty puu": { baseHex: "#d9001e", icon: <Wood /> },
   "pressure-treated wood": { baseHex: "#d9001e", icon: <Wood /> },
   lamput: { baseHex: "#d9001e", icon: <Lamp /> },
   lamps: { baseHex: "#d9001e", icon: <Lamp /> },
   lasi: { baseHex: "#21a07b", icon: <Glass /> },
   glass: { baseHex: "#21a07b", icon: <Glass /> },
+  lasipakkaukset: { baseHex: "#21a07b", icon: <Glass /> },
+  "glass packaging": { baseHex: "#21a07b", icon: <Glass /> },
   metalli: { baseHex: "#485b66", icon: <Metal /> },
   metal: { baseHex: "#485b66", icon: <Metal /> },
   muovi: { baseHex: "#820f71", icon: <Plastic /> },
   plastic: { baseHex: "#820f71", icon: <Plastic /> },
+  muovipakkaukset: { baseHex: "#820f71", icon: <Plastic /> },
+  "plastic packaging": { baseHex: "#820f71", icon: <Plastic /> },
   "sähkölaitteet (ser)": { baseHex: "#d9001e", icon: <ElectricWaste /> },
   "electronics (weee)": { baseHex: "#d9001e", icon: <ElectricWaste /> },
   sekajäte: { baseHex: "#000000", icon: <WasteBin /> },
@@ -231,12 +239,21 @@ const rawNameIconMap: Record<string, { baseHex: string; icon: ReactNode }> = {
   biowaste: { baseHex: "#139339", icon: <BioWaste /> },
   "muu jäte": { baseHex: "#000000", icon: <WasteBin /> },
   "other waste": { baseHex: "#000000", icon: <WasteBin /> },
+  "suurikokoinen sekajäte": { baseHex: "#000000", icon: <WasteBin /> },
+  "bulky mixed waste": { baseHex: "#000000", icon: <WasteBin /> },
   pahvi: { baseHex: "#176eb1", icon: <CardBoard /> },
   cardboard: { baseHex: "#176eb1", icon: <CardBoard /> },
+  "isot pahvipakkaukset": { baseHex: "#176eb1", icon: <CardBoard /> },
+  "large cardboard packaging": { baseHex: "#176eb1", icon: <CardBoard /> },
+  aaltopahvi: { baseHex: "#176eb1", icon: <CardBoard /> },
+  "corrugated cardboard": { baseHex: "#176eb1", icon: <CardBoard /> },
   paperi: { baseHex: "#176eb1", icon: <Paper /> },
   paper: { baseHex: "#176eb1", icon: <Paper /> },
   tekstiili: { baseHex: "#6b9030", icon: <Textile /> },
   textile: { baseHex: "#6b9030", icon: <Textile /> },
+  textiles: { baseHex: "#6b9030", icon: <Textile /> },
+  vaatekeräys: { baseHex: "#6b9030", icon: <Textile /> },
+  "clothing collection": { baseHex: "#6b9030", icon: <Textile /> },
   puu: { baseHex: "#d9001e", icon: <Wood /> },
   wood: { baseHex: "#d9001e", icon: <Wood /> },
   puutarhajäte: { baseHex: "#139339", icon: <Garden /> },
@@ -276,6 +293,7 @@ export const CustomCheckbox = ({
   onToggle: () => void;
 }) => {
   const messages = useMessages();
+  const { locale } = useLocale();
   const backgroundColor = baseHex
     ? hexToRgba(baseHex, checked ? 1 : 0.85)
     : "transparent";
@@ -283,15 +301,15 @@ export const CustomCheckbox = ({
   const boxShadow = checked ? `inset 0 0 0 4px #FFD700` : undefined; // ei reunusta kun ei valittu
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <label
-        className="flex aspect-square flex-col items-center justify-center rounded-sm px-2 py-2 text-center text-white"
+        className="flex aspect-square min-w-0 flex-col items-center justify-center rounded-sm px-2 py-2 text-center text-white"
         style={{
           backgroundColor,
           boxShadow,
         }}
       >
-        <div className="mb-2 transform scale-125">
+        <div className="mb-2 shrink-0 transform scale-125">
           {icon ?? <RecycleIcon className="text-red-600" />}
         </div>
         <input
@@ -300,7 +318,12 @@ export const CustomCheckbox = ({
           type="checkbox"
           className="hidden"
         />
-        <span className="text-sm">{label}</span>
+        <span
+          lang={locale}
+          className="w-full min-w-0 whitespace-normal hyphens-auto text-[13px] [overflow-wrap:anywhere]"
+        >
+          {label}
+        </span>
       </label>
       {onInfo && (
         <button

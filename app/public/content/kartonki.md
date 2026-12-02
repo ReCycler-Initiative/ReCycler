@@ -1,4 +1,4 @@
-# Kartonki
+# Kartonkipakkaukset
 
 Kartonkipakkaukset on tärkeä kierrättää, sillä niistä saadaan arvokasta raaka-ainetta uusien tuotteiden valmistukseen. Kierrätetty kartonki voidaan hyödyntää esimerkiksi paperin, hylsykartongin tai uusien pakkausten valmistuksessa. Tuo kaikki käytetyt kartonkipakkaukset oikeisiin keräyspisteisiin!
 
@@ -30,4 +30,4 @@ Kartonkipakkauksista saadaan kierrätettynä talteen kuitua, jota hyödynnetää
 
 **Kierrätyspisteen löytäminen:**
 
-Jos sinulla on kartonkijätettä kierrätettäväksi, etsi lähin kierrätyspiste ReCycler-palvelusta valitsemalla kategoria **"Kartonki"** ja tarkista alueellasi olevat vastaanottopisteet.
+Jos sinulla on kartonkipakkauksia kierrätettäväksi, etsi lähin kierrätyspiste ReCycler-palvelusta valitsemalla kategoria **"Kartonkipakkaukset"** ja tarkista alueellasi olevat vastaanottopisteet.

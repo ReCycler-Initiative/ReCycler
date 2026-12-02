@@ -1,6 +1,6 @@
-# Other waste
+# Bulky mixed waste
 
-Not all waste fits clearly into a specific recycling category. Such waste is often classified as mixed waste or special waste, depending on its characteristics and treatment needs. It is important to follow local sorting instructions and use the correct waste management solutions to minimize environmental impacts.
+Bulky mixed waste is waste that is too large for a regular mixed waste bin and does not belong in a separate material collection. Examples include unusable furniture and mattresses. Take these items to a waste station according to local acceptance and sorting instructions. Intact, usable items should preferably be sold or donated for reuse.
 
 **Sorting instructions:**
 
@@ -8,15 +8,17 @@ Always follow local instructions and make sure the waste is taken to the correct
 
 **YES:**
 
-- municipal waste that cannot be recycled
-- non-hazardous construction waste (for example plasterboard, ceramics)
-- contaminated or damaged packaging that cannot be recycled
-- textiles that are not suitable for recycling
+- unusable sofas and upholstered furniture, if the collection point accepts them in this category
+- mattresses according to local acceptance instructions
+- other large items that do not belong in a separate material collection
 
 **NO:**
 
+- ordinary small mixed waste → regular mixed waste bins according to local instructions
+- separately collected wood and metal waste → wood or metal collection
+- construction and demolition waste → follow the waste station's material-specific instructions
 - hazardous waste → take to a hazardous waste collection point
-- recyclable waste such as metal, glass, or paper → take to the appropriate recycling categories
+- recyclable waste such as metal, glass packaging, or paper → take to the appropriate recycling categories
 - biowaste → take to biowaste collection
 - waste electrical and electronic equipment → take to WEEE collection
 
@@ -24,4 +26,4 @@ Waste that belongs in mixed waste is often incinerated for energy production. Th
 
 **Finding a recycling point:**
 
-If you have waste that does not fit into other recycling categories, you can check the nearest mixed waste reception point in the ReCycler service by selecting **“Mixed waste.”** Also remember to check local instructions for handling special waste such as hazardous waste.
+If you have unusable furniture, mattresses, or other bulky mixed waste, select **“Bulky mixed waste”** in ReCycler. Check the collection point's acceptance instructions, opening hours, and possible fees before transporting the items.

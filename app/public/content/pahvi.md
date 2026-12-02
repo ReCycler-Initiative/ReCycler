@@ -1,6 +1,6 @@
-# Pahvi
+# Aaltopahvi
 
-Pahvin kierrätys on tärkeää, sillä kierrätetty pahvi voidaan käyttää uusien tuotteiden, kuten pakkausmateriaalien ja hylsykartongin, valmistuksessa. Tuo kaikki käytetty pahvi oikeisiin keräyspisteisiin, jotta se voidaan hyödyntää tehokkaasti.
+Aaltopahvin kierrätys on tärkeää, sillä kierrätetty pahvi voidaan käyttää uusien tuotteiden, kuten pakkausmateriaalien ja hylsykartongin, valmistuksessa. Aaltopahvin tunnistaa sileiden pintakerrosten välissä olevasta aaltoilevasta kerroksesta. Tuo käytetty aaltopahvi oikeisiin keräyspisteisiin, jotta se voidaan hyödyntää tehokkaasti.
 
 ReCycler-palvelussa esitetyt kierrätyspisteet on tarkoitettu erityisesti kotitalouksien jätteille.
 
@@ -10,14 +10,15 @@ Noudata aina alueellisia ja keräyspistekohtaisia ohjeita! Seuraavat lajitteluoh
 
 **KYLLÄ:**
 
-- Pahvilaatikot
-- Ruskeat pakkauspahvit
+- Aaltopahvilaatikot
+- Aaltopahviset pakkausmateriaalit
 - Aaltopahvi
-- Kartonkiset postituspakkaukset
-- Puhdas ja kuiva pahvi ilman muovia tai teippiä
+- Aaltopahviset postituspakkaukset
+- Puhdas ja kuiva aaltopahvi ilman muovia tai teippiä
 
 **EI:**
 
+- Muut kartonkipakkaukset → kartonkipakkausten keräykseen
 - Likainen pahvi → sekajätteeseen
 - Muovipinnoitetut tai foliopintaiset pahvit → sekajätteeseen
 - Märkä pahvi → sekajätteeseen
@@ -30,4 +31,4 @@ Pahvin kierrätysprosessissa se muokataan uudeksi raaka-aineeksi, jota voidaan h
 
 **Kierrätyspisteen löytäminen:**
 
-Jos sinulla on pahvia kierrätettäväksi, etsi lähin kierrätyspiste ReCycler-palvelusta valitsemalla kategoria **"Pahvi"** ja tarkista alueellasi olevat vastaanottopisteet.
+Jos sinulla on aaltopahvia kierrätettäväksi, etsi lähin kierrätyspiste ReCycler-palvelusta valitsemalla kategoria **"Aaltopahvi"** ja tarkista alueellasi olevat vastaanottopisteet.

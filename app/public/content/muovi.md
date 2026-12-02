@@ -1,6 +1,6 @@
-# Muovi
+# Muovipakkaukset
 
-Muovien kierrätys on tärkeä osa jätteiden käsittelyä, sillä se mahdollistaa arvokkaiden raaka-aineiden uudelleenkäytön ja vähentää fossiilisten raaka-aineiden tarvetta. Suomessa muovipakkausjätettä kerätään erityisesti kotitalouksilta erilliskeräyksen avulla, ja keräyspisteitä löytyy ympäri maata.
+Muovipakkausten kierrätys on tärkeä osa jätteiden käsittelyä, sillä se mahdollistaa arvokkaiden raaka-aineiden uudelleenkäytön ja vähentää fossiilisten raaka-aineiden tarvetta. Suomessa muovipakkausjätettä kerätään erityisesti kotitalouksilta erilliskeräyksen avulla, ja keräyspisteitä löytyy ympäri maata.
 
 **Lajitteluohje:**
 
@@ -26,4 +26,4 @@ Kerätyt muovipakkaukset lajitellaan ja käsitellään uusiokäyttöä varten. K
 
 **Kierrätyspisteen löytäminen:**
 
-Jos sinulla on muovipakkauksia kierrätettäväksi, etsi lähin kierrätyspiste ReCycler-palvelusta valitsemalla kategoria **"Muovi"**. Palvelu näyttää alueellasi olevat vastaanottopisteet, jotka on tarkoitettu erityisesti kotitalouksien jätteille.
+Jos sinulla on muovipakkauksia kierrätettäväksi, etsi lähin kierrätyspiste ReCycler-palvelusta valitsemalla kategoria **"Muovipakkaukset"**. Palvelu näyttää alueellasi olevat vastaanottopisteet, jotka on tarkoitettu erityisesti kotitalouksien jätteille.

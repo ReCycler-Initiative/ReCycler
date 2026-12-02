@@ -20,9 +20,9 @@ Noudata aina alueellisia ja keräyspistekohtaisia ohjeita! Seuraavat lajitteluoh
 
 **EI:**
 
-- muovipakkaukset → kuuluvat muovinkeräykseen tai sekajätteeseen
+- muovipakkaukset → kuuluvat muovipakkausten keräykseen tai sekajätteeseen
 - metalliesineet → kuuluvat metallinkeräykseen
-- lasi → kuuluu lasinkeräykseen
+- lasipakkaukset → kuuluvat lasipakkausten keräykseen
 - lääkkeet → palautettava apteekkiin
 - tupakantumpit, vaipat ja hygieniatuotteet → kuuluvat sekajätteeseen
 

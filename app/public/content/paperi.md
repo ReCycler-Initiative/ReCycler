@@ -19,9 +19,9 @@ Noudata aina alueellisia ja keräyspistekohtaisia ohjeita! Seuraavat lajitteluoh
 **EI:**
 
 - Märkä tai likainen paperi → sekajätteeseen
-- Kartonki → kartongin kierrätykseen
+- Kartonkipakkaukset → kartonkipakkausten kierrätykseen
 - Alumiinipintaiset tai muovilla päällystetyt paperit → sekajätteeseen
-- Pahvi → pahvinkeräykseen
+- Aaltopahvi → aaltopahvin keräykseen
 
 Paperijäte tulee pitää kuivana ja puhtaana ennen kierrätystä. Keräyspisteistä paperi kuljetetaan käsittelylaitoksille, joissa se lajitellaan, puhdistetaan ja käsitellään uusiksi tuotteiksi.
 

@@ -21,7 +21,7 @@ Always follow regional instructions and the practices of sorting stations.
 **NO:**
 
 - household waste
-- recyclable waste such as glass, metal, or cardboard
+- recyclable waste such as glass packaging, metal, or carton packaging
 - ordinary electrical devices (WEEE)
 - biowaste or mixed waste
 

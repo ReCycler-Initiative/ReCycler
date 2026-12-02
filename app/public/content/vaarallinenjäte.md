@@ -21,7 +21,7 @@ Noudata aina alueellisia ohjeita ja lajitteluasemien käytäntöjä.
 **EI:**
 
 - kotitalousjätteet
-- kierrätettävät jätteet, kuten lasi, metalli tai kartonki
+- kierrätettävät jätteet, kuten lasipakkaukset, metalli tai kartonkipakkaukset
 - tavalliset sähkölaitteet (SER-jäte)
 - biojäte tai sekajäte
 

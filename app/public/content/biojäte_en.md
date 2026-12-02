@@ -20,9 +20,9 @@ Always follow regional and collection-point-specific instructions. The following
 
 **NO:**
 
-- plastic packaging → belongs in plastic recycling or mixed waste
+- plastic packaging → belongs in plastic packaging recycling or mixed waste
 - metal objects → belong in metal recycling
-- glass → belongs in glass recycling
+- glass packaging → belongs in glass packaging recycling
 - medicines → must be returned to a pharmacy
 - cigarette butts, diapers, and hygiene products → belong in mixed waste
 
