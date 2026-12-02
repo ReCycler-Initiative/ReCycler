@@ -8,90 +8,90 @@ const LOCATION_DATA: Record<
   { materiaalit: string[]; aukioloajat: string; lisatiedot?: string }
 > = {
   "Rinki-ekopiste Keskusta": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Tekstiili"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Vaatekeräys"],
     aukioloajat: "Avoinna 24/7",
   },
   "Rinki-ekopiste Kaleva": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Ma–Pe 7–21, La–Su 8–20",
   },
   "Rinki-ekopiste Hervanta": {
-    materiaalit: ["Biojäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Pahvi"],
+    materiaalit: ["Biojäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Aaltopahvi"],
     aukioloajat: "Avoinna 24/7",
     lisatiedot: "Lähellä Hervantajärveä",
   },
   "Rinki-ekopiste Lielahti": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Sähkölaitteet (SER)"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Sähkölaitteet (SER)"],
     aukioloajat: "Ma–Pe 8–20, La 9–17",
     lisatiedot: "Kauppakeskus Lielahdessa",
   },
   "Rinki-ekopiste Tesoma": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Avoinna 24/7",
   },
   "Rinki-ekopiste Linnainmaa": {
-    materiaalit: ["Biojäte", "Energiajäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Biojäte", "Energiajäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Ma–Su 7–22",
   },
   "Rinki-ekopiste Härmälä": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Puutarhajäte"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Puutarhajäte"],
     aukioloajat: "Avoinna 24/7",
     lisatiedot: "Puutarhajätepiste auki Apr–Oct",
   },
   "Rinki-ekopiste Peltolammi": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Ma–Pe 8–20, La–Su 9–18",
   },
   "Rinki-ekopiste Multisilta": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Tekstiili"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Vaatekeräys"],
     aukioloajat: "Avoinna 24/7",
   },
   "Rinki-ekopiste Kaukajärvi": {
-    materiaalit: ["Biojäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Biojäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Ma–Su 7–22",
   },
   "Rinki-ekopiste Messukylä": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Pahvi"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Aaltopahvi"],
     aukioloajat: "Avoinna 24/7",
   },
   "Rinki-ekopiste Nekala": {
-    materiaalit: ["Energiajäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Energiajäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Ma–Pe 7–21, La–Su 9–19",
     lisatiedot: "Energiajätepiste uusittu 2025",
   },
   "Rinki-ekopiste Rahola": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Poistotekstiili"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Poistotekstiili"],
     aukioloajat: "Avoinna 24/7",
   },
   "Rinki-ekopiste Takahuhti": {
-    materiaalit: ["Biojäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Pahvi"],
+    materiaalit: ["Biojäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Aaltopahvi"],
     aukioloajat: "Ma–Su 7–22",
   },
   "Rinki-ekopiste Atala": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Avoinna 24/7",
     lisatiedot: "Pysäköinti rajattu, max 30 min",
   },
   "Rinki-ekopiste Lamminpää": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Puutarhajäte"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Puutarhajäte"],
     aukioloajat: "Ma–Pe 8–20, La 9–16",
   },
   "Rinki-ekopiste Ikuri": {
-    materiaalit: ["Biojäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi"],
+    materiaalit: ["Biojäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi"],
     aukioloajat: "Avoinna 24/7",
   },
   "Rinki-ekopiste Olkahinen": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Tekstiili"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Vaatekeräys"],
     aukioloajat: "Ma–Su 8–21",
     lisatiedot: "Uusi pisteet avattu 2024",
   },
   "Rinki-ekopiste Vuores": {
-    materiaalit: ["Biojäte", "Energiajäte", "Kartonki", "Lasi", "Metalli", "Muovi", "Paperi", "Pahvi"],
+    materiaalit: ["Biojäte", "Energiajäte", "Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Muovipakkaukset", "Paperi", "Aaltopahvi"],
     aukioloajat: "Avoinna 24/7",
     lisatiedot: "Vuores on uusi alue, pisteet laajat",
   },
   "Rinki-ekopiste Kämmenniemi": {
-    materiaalit: ["Kartonki", "Lasi", "Metalli", "Paperi"],
+    materiaalit: ["Kartonkipakkaukset", "Lasipakkaukset", "Metalli", "Paperi"],
     aukioloajat: "La–Su 10–16",
     lisatiedot: "Pienehkö piste, vain viikonloppuisin miehitetty",
   },

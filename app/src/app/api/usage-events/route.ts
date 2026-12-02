@@ -1,6 +1,9 @@
 import { checkOrganizationAuthorization } from "@/lib/authorization";
 import { resolveLocale } from "@/i18n/locale-config";
-import { getLocalizedMaterialName } from "@/lib/material-translations";
+import {
+  getLocalizedMaterialName,
+  localizeMaterialNameCandidate,
+} from "@/lib/material-translations";
 import db from "@/services/db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -149,7 +152,9 @@ export async function GET(request: NextRequest) {
       const choice = field?.options?.choices?.[row.choice_index];
       return {
         code: `field-${row.field_id}-${row.choice_index}`,
-        name: field && choice ? `${field.name}: ${choice}` : "",
+        name: field && choice
+          ? `${field.name}: ${localizeMaterialNameCandidate(choice, locale)}`
+          : "",
         count: Number(row.count),
       };
     }).filter((selection: { name: string }) => Boolean(selection.name)),

@@ -96,7 +96,7 @@ Open the organization's use case in ReCycler administration. The browser address
                               name: "Materiaalit",
                               field_type: "multi_select",
                               order: 1,
-                              value: ["Lasi", "Paperi"],
+                              value: ["Lasipakkaukset", "Paperi"],
                             },
                           ],
                         },
