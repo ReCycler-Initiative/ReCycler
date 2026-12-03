@@ -23,13 +23,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LocationTypeChips } from "@/components/location-type-chips";
-import { Plus, X } from "lucide-react";
-import { useMessages } from "@/i18n/locale-provider";
+import { FieldMaterials, FieldSelections } from "@/components/field-materials";
+import { Plus, SlidersHorizontal, X } from "lucide-react";
+import { useLocale, useMessages } from "@/i18n/locale-provider";
+import { filterAdminLocations, LocationSourceFilter } from "@/lib/location-filters";
+import { localizeMaterialNameCandidate } from "@/lib/material-translations";
 import {
   deleteLocation,
   getLocations,
   getLocationTypes,
   getUseCaseById,
+  getFields,
 } from "@/services/api";
 import { toast } from "sonner";
 
@@ -37,6 +41,7 @@ const ITEMS_PER_PAGE = 15;
 
 const LocationsPage = () => {
   const messages = useMessages();
+  const { locale } = useLocale();
   const params = useParams<{ id: string; useCaseId: string }>();
   const organizationId = params.id;
   // Set when returning from another admin page, e.g. the location type editor
@@ -45,6 +50,9 @@ const LocationsPage = () => {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [hiddenTypeIds, setHiddenTypeIds] = useState<string[]>([]);
+  const [fieldFilters, setFieldFilters] = useState<FieldSelections>({});
+  const [sourceType, setSourceType] = useState<LocationSourceFilter>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [addMode, setAddMode] = useState(false);
@@ -86,6 +94,42 @@ const LocationsPage = () => {
     queryFn: () => getLocationTypes(organizationId, params.useCaseId),
   });
   const locationTypes = locationTypesQuery.data ?? [];
+  const fieldsQuery = useQuery({
+    queryKey: ["fields", organizationId, params.useCaseId],
+    queryFn: () => getFields(organizationId, params.useCaseId),
+    staleTime: Infinity,
+  });
+  const fieldChoices = useMemo(() => Object.fromEntries(
+    (fieldsQuery.data ?? [])
+      .filter((field) => field.field_type === "multi_select")
+      .map((field) => [field.id, field.options?.choices ?? []])
+  ), [fieldsQuery.data]);
+  const fieldTypeIds = useMemo(() => Object.fromEntries(
+    (fieldsQuery.data ?? []).map((field) => [field.id, field.object_id ?? null])
+  ), [fieldsQuery.data]);
+  const activeFieldChoices = (fieldsQuery.data ?? []).flatMap((field) =>
+    (fieldFilters[field.id] ?? []).flatMap((index) => {
+      const choice = field.options?.choices?.[index];
+      return choice === undefined ? [] : [{
+        fieldId: field.id,
+        index,
+        label: `${field.name}: ${localizeMaterialNameCandidate(choice, locale)}`,
+      }];
+    })
+  );
+  const activeFilterCount = activeFieldChoices.length + hiddenTypeIds.length +
+    (sourceType === "all" ? 0 : 1) + (searchQuery.trim() ? 1 : 0);
+  const sourceLabels = {
+    all: messages.adminLocations.allSources,
+    manual: messages.adminLocations.manualSource,
+    datasource: messages.adminLocations.importedSource,
+  };
+  const clearFilters = () => {
+    setSearchQuery("");
+    setHiddenTypeIds([]);
+    setFieldFilters({});
+    setSourceType("all");
+  };
 
   const deleteMutation = useMutation({
     mutationFn: (locationId: string) =>
@@ -132,34 +176,18 @@ const LocationsPage = () => {
     [data]
   );
 
-  // Untyped locations stay visible; only explicitly hidden types are filtered out
-  const typeFilteredLocations = useMemo(
-    () =>
-      locations.filter(
-        (location) => !location.typeId || !hiddenTypeIds.includes(location.typeId)
-      ),
-    [locations, hiddenTypeIds]
-  );
-
-  const typeFilteredGeoJson = useMemo(() => {
-    if (!data || hiddenTypeIds.length === 0) return data ?? null;
-    return {
-      ...data,
-      features: data.features.filter((feature) => {
-        const typeId = feature.properties.object_id;
-        return !typeId || !hiddenTypeIds.includes(typeId);
-      }),
-    };
-  }, [data, hiddenTypeIds]);
-
+  const filteredGeoJson = useMemo(() => data ? filterAdminLocations(data, {
+    searchQuery,
+    hiddenTypeIds,
+    sourceType,
+    fieldFilters,
+    fieldChoices,
+    fieldTypeIds,
+  }) : null, [data, searchQuery, hiddenTypeIds, sourceType, fieldFilters, fieldChoices, fieldTypeIds]);
   const filteredLocations = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLocaleLowerCase("fi");
-    if (!normalizedQuery) return typeFilteredLocations;
-
-    return typeFilteredLocations.filter((location) =>
-      location.title.toLocaleLowerCase("fi").includes(normalizedQuery)
-    );
-  }, [typeFilteredLocations, searchQuery]);
+    const ids = new Set(filteredGeoJson?.features.map((feature) => feature.properties.id));
+    return locations.filter((location) => ids.has(location.id));
+  }, [locations, filteredGeoJson]);
 
   const totalPages = Math.max(
     1,
@@ -173,7 +201,7 @@ const LocationsPage = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, hiddenTypeIds]);
+  }, [searchQuery, hiddenTypeIds, fieldFilters, sourceType]);
 
   useEffect(() => {
     setCurrentPage((page) => Math.min(page, totalPages));
@@ -207,13 +235,13 @@ const LocationsPage = () => {
 
   // When relocating, replace the edited location's coords with pickedLngLat on the map
   const displayLocations = useMemo(() => {
-    if (!pickedLngLat || !editId) return typeFilteredLocations;
-    return typeFilteredLocations.map((l) =>
+    if (!pickedLngLat || !editId) return filteredLocations;
+    return filteredLocations.map((l) =>
       l.id === editId
         ? { ...l, longitude: pickedLngLat.longitude, latitude: pickedLngLat.latitude }
         : l
     );
-  }, [typeFilteredLocations, pickedLngLat, editId]);
+  }, [filteredLocations, pickedLngLat, editId]);
 
   // Ghost marker = original position of the location being relocated
   const ghostMarker = useMemo(() => {
@@ -278,7 +306,7 @@ const LocationsPage = () => {
           map={
             <AdminMapView
               locations={displayLocations}
-              geoJson={typeFilteredGeoJson}
+              geoJson={filteredGeoJson}
               mapSettings={useCaseQuery.data?.map_settings ?? null}
               selectedId={selectedId}
               onMarkerClick={selectLocation}
@@ -400,7 +428,14 @@ const LocationsPage = () => {
                   <LocationTypeChips
                     types={locationTypes}
                     isActive={(typeId) => !hiddenTypeIds.includes(typeId)}
-                    onToggle={(typeId) =>
+                    onToggle={(typeId) => {
+                      if (!hiddenTypeIds.includes(typeId) &&
+                        hiddenTypeIds.length + 1 >= locationTypes.length) return;
+                      if (!hiddenTypeIds.includes(typeId)) {
+                        setFieldFilters((current) => Object.fromEntries(
+                          Object.entries(current).filter(([fieldId]) => fieldTypeIds[fieldId] !== typeId)
+                        ));
+                      }
                       setHiddenTypeIds((current) => {
                         if (current.includes(typeId)) {
                           return current.filter((id) => id !== typeId);
@@ -409,10 +444,64 @@ const LocationsPage = () => {
                         return current.length + 1 >= locationTypes.length
                           ? current
                           : [...current, typeId];
-                      })
-                    }
+                      });
+                    }}
                   />
                 </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="locations-outline-button"
+                  onClick={() => setFiltersOpen(true)}
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  {messages.adminLocations.filters}
+                  {activeFilterCount > 0 && ` (${activeFilterCount})`}
+                </Button>
+                {activeFilterCount > 0 && (
+                  <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
+                    {messages.adminLocations.clearFilters}
+                  </Button>
+                )}
+              </div>
+              {(activeFieldChoices.length > 0 || sourceType !== "all") && (
+                <div className="flex flex-wrap gap-2">
+                  {activeFieldChoices.map(({ fieldId, index, label }) => (
+                    <Button
+                      key={`${fieldId}-${index}`}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-auto max-w-full whitespace-normal text-left text-xs"
+                      aria-label={`${messages.adminLocations.removeFilter}: ${label}`}
+                      onClick={() => setFieldFilters((current) => ({
+                        ...current,
+                        [fieldId]: (current[fieldId] ?? []).filter((value) => value !== index),
+                      }))}
+                    >
+                      {label}<X className="h-3 w-3 shrink-0" />
+                    </Button>
+                  ))}
+                  {sourceType !== "all" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label={`${messages.adminLocations.removeFilter}: ${sourceLabels[sourceType]}`}
+                      onClick={() => setSourceType("all")}
+                    >
+                      {sourceLabels[sourceType]}<X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
+              )}
+              {fieldsQuery.isError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {messages.adminLocations.filtersLoadError}
+                </p>
               )}
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
@@ -432,7 +521,7 @@ const LocationsPage = () => {
                 actions: undefined,
               }))}
               emptyMessage={
-                searchQuery.trim()
+                activeFilterCount > 0
                   ? messages.adminLocations.noSearchResults
                   : messages.adminLocations.noLocationsYet
               }
@@ -472,6 +561,66 @@ const LocationsPage = () => {
           </div>
         </SplitMapLayout>
       )}
+
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{messages.adminLocations.filters}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {messages.adminLocations.filterDescription}
+          </p>
+          <div className="space-y-2">
+            <label htmlFor="location-source-filter" className="text-sm font-medium">
+              {messages.adminLocations.sourceFilter}
+            </label>
+            <select
+              id="location-source-filter"
+              className="w-full rounded-md border border-input bg-background p-2 text-sm"
+              value={sourceType}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "all" || value === "manual" || value === "datasource") {
+                  setSourceType(value);
+                }
+              }}
+            >
+              <option value="all">{sourceLabels.all}</option>
+              <option value="manual">{sourceLabels.manual}</option>
+              <option value="datasource">{sourceLabels.datasource}</option>
+            </select>
+          </div>
+          {fieldsQuery.isError || locationTypesQuery.isError ? (
+            <div role="alert" className="space-y-2 text-sm text-destructive">
+              <p>{messages.adminLocations.filtersLoadError}</p>
+              <Button type="button" variant="outline" onClick={() => {
+                void fieldsQuery.refetch();
+                void locationTypesQuery.refetch();
+              }}>
+                {messages.adminLocations.retryFilters}
+              </Button>
+            </div>
+          ) : (
+            <FieldMaterials
+              organizationId={organizationId}
+              useCaseId={params.useCaseId}
+              selectedValues={fieldFilters}
+              onSelectionChange={setFieldFilters}
+              selectedTypeIds={locationTypes
+                .filter((type) => !hiddenTypeIds.includes(type.id))
+                .map((type) => type.id)}
+            />
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={clearFilters}>
+              {messages.adminLocations.clearFilters}
+            </Button>
+            <Button type="button" onClick={() => setFiltersOpen(false)}>
+              {messages.adminLocations.showResults} ({filteredLocations.length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={deleteDialogOpen}

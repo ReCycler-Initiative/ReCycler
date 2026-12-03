@@ -19,6 +19,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { distanceMeters } from "@/lib/distance";
 import { getLocalizedMaterialName } from "@/lib/material-translations";
 import { resolveUseCaseMapSettings } from "@/lib/map-settings";
+import { filterFeaturesByFieldValues } from "@/lib/location-filters";
 import LocationDetails from "./location-details";
 import { BADGE_OFFSET, MARKER_STYLE, NumberedPin } from "./numbered-pin";
 import { getOpenStatus, parseFeatureFields, parseFeatureMaterials } from "./location-feature";
@@ -298,42 +299,6 @@ const filterFeaturesBySelectedMaterials = (
 // Filter features by field-based selections — indices resolved to string values via fieldChoices.
 // Selections on a type's fields only apply to locations of that type; once any typed selection
 // is active, types without selections are hidden. Fields without a type apply to every location.
-const filterFeaturesByFieldValues = (
-  fieldFilters: Record<string, number[]>,
-  fieldChoices: Record<string, string[]>,
-  fieldTypeIds: Record<string, string | null>,
-  collectionSpots: GeoJSON.FeatureCollection<GeoJSON.Geometry>
-): GeoJSON.FeatureCollection<GeoJSON.Geometry> => {
-  const activeFilters = Object.entries(fieldFilters).filter(
-    ([fieldId, indices]) => indices.length > 0 && fieldChoices[fieldId] !== undefined
-  );
-  if (activeFilters.length === 0) return collectionSpots;
-
-  const untypedFilters = activeFilters.filter(([fieldId]) => !fieldTypeIds[fieldId]);
-  const typedFilters = activeFilters.filter(([fieldId]) => fieldTypeIds[fieldId]);
-
-  const matches = (fields: ReturnType<typeof parseFeatureFields>) =>
-    ([fieldId, selectedIndices]: [string, number[]]) => {
-      const field = fields.find((f) => f.id === fieldId);
-      if (!field) return false;
-      const choices = fieldChoices[fieldId] ?? [];
-      const selectedValues = selectedIndices.map((i) => choices[i]).filter(Boolean);
-      return selectedValues.some((v) => field.value.includes(v));
-    };
-
-  const features = collectionSpots.features?.filter((feature: any) => {
-    const fields = parseFeatureFields(feature.properties?.fields);
-    if (!untypedFilters.every(matches(fields))) return false;
-    if (typedFilters.length === 0) return true;
-
-    const typeId = feature.properties?.object_id;
-    const ownFilters = typedFilters.filter(([fieldId]) => fieldTypeIds[fieldId] === typeId);
-    return ownFilters.length > 0 && ownFilters.every(matches(fields));
-  });
-
-  return { ...collectionSpots, features };
-};
-
 const filterFeaturesByTypes = (
   typeIds: string[],
   collectionSpots: GeoJSON.FeatureCollection<GeoJSON.Geometry>
@@ -747,6 +712,7 @@ export default function LocationsMap({ geoJson, mapSettings }: LocationsMapProps
         >
           {resolvedMapSettings.enable_satellite_toggle && (
             <MapStyleControl
+              label={messages.map.toggleSatellite}
               onToggle={(selected) => {
                 // Toggle style and force styleLoaded=false so we know when it finishes
                 setStyleLoaded(false);

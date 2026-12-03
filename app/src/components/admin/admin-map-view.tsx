@@ -19,6 +19,11 @@ import { cn } from "@/lib/utils";
 import { MapPin } from "lucide-react";
 import { resolveUseCaseMapSettings } from "@/lib/map-settings";
 import { UseCaseMapSettings } from "@/types";
+import GeocoderControl from "@/components/geocoder-control";
+import { MapStyleControl } from "@/components/map-style-control";
+import { Button } from "@/components/ui/button";
+import { useLocale, useMessages } from "@/i18n/locale-provider";
+import { toast } from "sonner";
 
 export interface LocationMarker {
   id: string;
@@ -239,14 +244,17 @@ export const AdminMapView = ({
   polygonParts,
   className,
 }: AdminMapViewProps) => {
+  const messages = useMessages();
+  const { locale } = useLocale();
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [satellite, setSatellite] = useState(false);
   const locationsRef = useRef(locations);
   locationsRef.current = locations;
   const prevSelectedId = useRef<string | null | undefined>(null);
   const prevDraftMarker = useRef<{ longitude: number; latitude: number } | undefined>(undefined);
-  const lastAutoFitKeyRef = useRef<string | null>(null);
+  const hasAutoFitRef = useRef(false);
   const shapeGeoJson = geoJson ? buildShapeCollection(geoJson) : null;
   const selectedShapeGeoJson = geoJson
     ? buildSelectedShapeCollection(geoJson, selectedId)
@@ -390,15 +398,11 @@ export const AdminMapView = ({
     });
   }, [draftMarker]);
 
-  // Auto-fit map to the current locations so the view isn't stuck on all of Finland.
-  useEffect(() => {
-    if (selectedId) return;
-    if (!mapLoaded) return;
-
+  const fitToLocations = useCallback(() => {
     const map = mapRef.current?.getMap();
     if (!map) return;
 
-    const points = locations
+    const points = locationsRef.current
       .map((l) => [l.longitude, l.latitude] as const)
       .filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat));
 
@@ -414,10 +418,6 @@ export const AdminMapView = ({
       if (lat < minLat) minLat = lat;
       if (lat > maxLat) maxLat = lat;
     }
-
-    const key = `${points.length}:${minLng.toFixed(6)},${minLat.toFixed(6)}:${maxLng.toFixed(6)},${maxLat.toFixed(6)}`;
-    if (lastAutoFitKeyRef.current === key) return;
-    lastAutoFitKeyRef.current = key;
 
     if (points.length === 1) {
       mapRef.current?.flyTo({
@@ -439,7 +439,13 @@ export const AdminMapView = ({
         maxZoom: 16,
       }
     );
-  }, [locations, selectedId, mapLoaded]);
+  }, []);
+
+  useEffect(() => {
+    if (!mapLoaded || selectedId || hasAutoFitRef.current || locations.length === 0) return;
+    hasAutoFitRef.current = true;
+    fitToLocations();
+  }, [locations, selectedId, mapLoaded, fitToLocations]);
 
   const handleMarkerClick = useCallback(
     (id: string) => {
@@ -449,7 +455,7 @@ export const AdminMapView = ({
   );
 
   return (
-    <div ref={containerRef} className={cn("h-full w-full", className)}>
+    <div ref={containerRef} className={cn("relative h-full w-full", className)}>
       <Map
         ref={mapRef}
         mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -458,7 +464,9 @@ export const AdminMapView = ({
           latitude: resolvedMapSettings.initial_center[1],
           zoom: resolvedMapSettings.initial_zoom,
         }}
-        mapStyle={process.env.NEXT_PUBLIC_MAPBOX_STYLE_DETAIL as string}
+        mapStyle={satellite
+          ? process.env.NEXT_PUBLIC_MAPBOX_STYLE_SATELLITE
+          : process.env.NEXT_PUBLIC_MAPBOX_STYLE_DETAIL}
         interactiveLayerIds={[
           "admin-location-clusters",
           "admin-unclustered-points",
@@ -520,6 +528,23 @@ export const AdminMapView = ({
       >
         <NavigationControl position="top-right" />
         <FullscreenControl position="top-right" />
+        {resolvedMapSettings.enable_search && (
+          <GeocoderControl
+            mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN!}
+            position="top-left"
+            placeholder={messages.adminLocations.addressSearch}
+            language={locale}
+            bbox={resolvedMapSettings.geocoder_bbox}
+            onError={() => toast.error(messages.adminLocations.addressSearchError)}
+          />
+        )}
+        {resolvedMapSettings.enable_satellite_toggle && (
+          <MapStyleControl
+            label={messages.map.toggleSatellite}
+            selected={satellite}
+            onToggle={setSatellite}
+          />
+        )}
 
         {locationPoints.features.length > 0 && (
           <Source
@@ -651,6 +676,16 @@ export const AdminMapView = ({
           </Marker>
         )}
       </Map>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="absolute bottom-10 left-3 bg-white"
+        onClick={fitToLocations}
+        disabled={!mapLoaded || locations.length === 0}
+      >
+        {messages.adminLocations.fitResults}
+      </Button>
     </div>
   );
 };

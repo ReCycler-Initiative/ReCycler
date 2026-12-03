@@ -5,6 +5,7 @@ class MapStyleControlClass {
 
   constructor(props: MapStyleControlProps) {
     this._props = props;
+    this._selected = props.selected ?? false;
   }
 
   onAdd(map: any) {
@@ -14,6 +15,10 @@ class MapStyleControlClass {
       "mapboxgl-ctrl mapboxgl-ctrl-group items-center justify-center";
 
     const button = document.createElement("button");
+    button.type = "button";
+    button.title = this._props.label;
+    button.setAttribute("aria-label", this._props.label);
+    button.setAttribute("aria-pressed", String(this._selected));
     button.className = "flex";
 
     const icon = document.createElement("img");
@@ -23,6 +28,7 @@ class MapStyleControlClass {
     button.appendChild(icon);
     button.onclick = () => {
       this._selected = !this._selected;
+      button.setAttribute("aria-pressed", String(this._selected));
       this._props.onToggle(this._selected);
     };
 
@@ -38,6 +44,7 @@ class MapStyleControlClass {
 }
 
 type MapStyleControlProps = {
+  label: string;
   onToggle: (selected: boolean) => void;
   selected?: boolean;
 };
