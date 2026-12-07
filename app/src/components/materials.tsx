@@ -2,7 +2,7 @@ import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { normalizeMaterialText } from "@/lib/material-translations";
 import { getMaterials } from "@/services/api";
 import { useQuery } from "@tanstack/react-query";
-import { InfoIcon, RecycleIcon } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { ReactNode, useState } from "react";
 import BioWaste from "./icons/BioWaste";
 import Construction from "./icons/Building";
@@ -294,29 +294,33 @@ export const CustomCheckbox = ({
 }) => {
   const messages = useMessages();
   const { locale } = useLocale();
-  const backgroundColor = baseHex
-    ? hexToRgba(baseHex, checked ? 1 : 0.85)
-    : "transparent";
-
-  const boxShadow = checked ? `inset 0 0 0 4px #FFD700` : undefined; // ei reunusta kun ei valittu
+  const backgroundColor = icon
+    ? hexToRgba(baseHex || "#475569", checked ? 1 : 0.85)
+    : undefined;
+  const boxShadow = icon && checked ? "inset 0 0 0 4px #FFD700" : undefined;
 
   return (
     <div className="relative min-w-0">
       <label
-        className="flex aspect-square min-w-0 flex-col items-center justify-center rounded-sm px-2 py-2 text-center text-white"
+        className={`flex min-w-0 cursor-pointer rounded-sm px-3 py-3 focus-within:ring-2 focus-within:ring-slate-500 focus-within:ring-offset-2 ${
+          icon
+            ? "aspect-square flex-col items-center justify-center text-center text-white"
+            : `h-full items-center gap-2 border text-slate-900 ${
+                checked ? "border-slate-500 bg-slate-100" : "border-slate-300 bg-white"
+              }`
+        } ${onInfo ? "pr-8" : ""}`}
         style={{
           backgroundColor,
           boxShadow,
         }}
       >
-        <div className="mb-2 shrink-0 transform scale-125">
-          {icon ?? <RecycleIcon className="text-red-600" />}
-        </div>
+        {icon && <div className="mb-2 shrink-0 transform scale-125">{icon}</div>}
         <input
           checked={checked}
           onChange={onToggle}
           type="checkbox"
-          className="hidden"
+          className={icon ? "sr-only" : "h-4 w-4 shrink-0 accent-slate-700"}
+          style={{ accentColor: baseHex }}
         />
         <span
           lang={locale}
@@ -327,7 +331,10 @@ export const CustomCheckbox = ({
       </label>
       {onInfo && (
         <button
-          className="absolute top-0 right-0 p-1.5 text-gray-200 hover:text-gray-300 cursor-pointer active:bg-black/10 rounded-r"
+          type="button"
+          className={`absolute top-0 right-0 p-1.5 cursor-pointer active:bg-black/10 rounded-r ${
+            icon ? "text-gray-200 hover:text-white" : "text-slate-600 hover:text-slate-900"
+          }`}
           aria-label={messages.materials.materialsInfo}
           onClick={onInfo}
         >

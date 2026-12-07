@@ -49,9 +49,11 @@ npm run migrate
 
 ### Category And Map Icons
 
-Category icons can be selected for each multiple-choice option in the object-type field editor. Existing recycling categories retain their default icons unless an override is selected. The Map tab of the use-case settings accepts a PNG marker image up to 1 MB; uploaded images are fitted to a fixed marker size, and the default recycling marker can be restored.
+Use-case filters show the configured location types and multiple-choice fields using their saved names. Options without an explicitly configured icon appear as plain checkbox selections; recycling icons, colors, and material-name translations are not inferred from option names. Optional icons and colors can be selected in the field editor, including recycling icons for recycling use cases. Clearing an icon restores the plain selection. The legacy material-code selector retains its material icons and translations.
 
-Run the focused icon-settings regression checks with `npx tsx --test scripts/icon-settings.test.ts`.
+The Map tab of the use-case settings accepts a PNG marker image up to 1 MB; uploaded images are fitted to a fixed marker size, and the default recycling marker can be restored.
+
+Run the focused icon-settings and filter-rendering regression checks with `npx tsx --tsconfig scripts/tsconfig.json --test scripts/icon-settings.test.ts`.
 
 ### Material category names
 

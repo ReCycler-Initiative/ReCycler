@@ -2,10 +2,9 @@
 
 import { getFields, getLocationTypes } from "@/services/api";
 import { useQuery } from "@tanstack/react-query";
-import { CustomCheckbox, getNameIconEntry } from "@/components/materials";
+import { CustomCheckbox } from "@/components/materials";
 import LoadingSpinner from "@/components/loading-spinner";
-import { useLocale, useMessages } from "@/i18n/locale-provider";
-import { localizeMaterialNameCandidate } from "@/lib/material-translations";
+import { useMessages } from "@/i18n/locale-provider";
 import { ChoiceInfo, ChoiceInfoDialog } from "@/components/choice-info-dialog";
 import { getCategoryIcon } from "@/components/category-icon";
 import { useState } from "react";
@@ -36,7 +35,6 @@ export const FieldMaterials = ({
   selectedTypeIds?: string[];
   onTypeSelectionChange?: (typeIds: string[]) => void;
 }) => {
-  const { locale } = useLocale();
   const messages = useMessages();
   const [infoChoice, setInfoChoice] = useState<ChoiceInfo>();
   const { data: fields, isFetching } = useQuery({
@@ -94,22 +92,18 @@ export const FieldMaterials = ({
 
     return (
       <div key={field.id}>
-        {multiSelectFields.length > 1 && (
-          <h3 className="text-sm font-medium mb-3">{field.name}</h3>
-        )}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <h3 className="text-sm font-medium mb-3">{field.name}</h3>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {choices.map((choice, choiceIndex) => {
-            const iconEntry = getNameIconEntry(choice);
-            const color = field.options?.choiceColors?.[choice] ?? iconEntry?.baseHex ?? "#475569";
             const checked = fieldSelected.includes(choiceIndex);
             const info = field.options?.choiceInfo?.[choice];
             return (
               <CustomCheckbox
                 key={choice}
-                baseHex={color}
+                baseHex={field.options?.choiceColors?.[choice]}
                 checked={checked}
-                label={localizeMaterialNameCandidate(choice, locale)}
-                icon={getCategoryIcon(field.options?.choiceIcons?.[choice]) ?? iconEntry?.icon}
+                label={choice}
+                icon={getCategoryIcon(field.options?.choiceIcons?.[choice])}
                 onInfo={info ? () => setInfoChoice({
                   choice, text: info, iconId: field.options?.choiceIcons?.[choice],
                 }) : undefined}

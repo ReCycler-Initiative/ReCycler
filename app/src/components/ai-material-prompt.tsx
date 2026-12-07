@@ -3,7 +3,6 @@
 import { AiTransparencyNotice } from "@/components/ai-transparency-notice";
 import { getCategoryIcon } from "@/components/category-icon";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
-import { localizeMaterialNameCandidate } from "@/lib/material-translations";
 import { getFields, getMaterials, streamChat } from "@/services/api";
 import { ChatLocation, Material } from "@/types";
 import { useQuery } from "@tanstack/react-query";
@@ -26,7 +25,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { formatDistance } from "@/lib/distance";
 import { getUsageSessionId } from "@/lib/usage-analytics";
-import { getNameIconEntry, hexToRgba, iconMap } from "./materials";
+import { hexToRgba, iconMap } from "./materials";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 
@@ -143,15 +142,13 @@ export const AiMaterialPrompt = ({
         const rawValue = choices[index];
         if (!rawValue) return [];
 
-        const visual = getNameIconEntry(rawValue);
-
         return [
           {
             index,
             rawValue,
-            label: localizeMaterialNameCandidate(rawValue, locale),
-            baseHex: field.options?.choiceColors?.[rawValue] ?? visual?.baseHex ?? "#475569",
-            icon: getCategoryIcon(field.options?.choiceIcons?.[rawValue]) ?? visual?.icon,
+            label: rawValue,
+            baseHex: field.options?.choiceColors?.[rawValue],
+            icon: getCategoryIcon(field.options?.choiceIcons?.[rawValue]),
           },
         ];
       });
@@ -779,11 +776,14 @@ export const AiMaterialPrompt = ({
                 field.values.map((value) => (
                   <div
                     key={`${field.fieldId}-${value.index}`}
-                    className="relative flex aspect-square flex-col items-center justify-center rounded-sm px-2 py-2 text-center text-white ring-4 ring-yellow-400"
+                    className={`relative flex flex-col items-center justify-center rounded-sm px-3 py-3 pr-8 text-center ${
+                      value.icon
+                        ? "aspect-square text-white ring-4 ring-yellow-400"
+                        : "border border-slate-500 bg-slate-100 text-slate-900"
+                    }`}
                     style={{
-                      backgroundColor: value.baseHex
-                        ? hexToRgba(value.baseHex, 1)
-                        : "#4b5563",
+                      backgroundColor: value.icon ? value.baseHex ?? "#475569" : undefined,
+                      borderColor: value.baseHex,
                     }}
                   >
                     <button
@@ -797,9 +797,9 @@ export const AiMaterialPrompt = ({
                     >
                       <X className="h-3 w-3" />
                     </button>
-                    <div className="mb-2 transform scale-125">
-                      {value.icon ?? <RecycleIcon />}
-                    </div>
+                    {value.icon && (
+                      <div className="mb-2 transform scale-125">{value.icon}</div>
+                    )}
                     <span className="text-sm">{value.label}</span>
                   </div>
                 ))
