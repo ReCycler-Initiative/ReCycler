@@ -20,6 +20,7 @@ import {
 } from "@/types";
 import axios from "axios";
 import { DeletedLocation, DeletedLocationDetails } from "@/services/location-deletion";
+import { FieldUsage, type FieldUsageCounts } from "@/services/field-deletion";
 import { z } from "zod";
 
 export const getCollectionSpots = async (): Promise<
@@ -434,12 +435,15 @@ export const updateLocationType = (
   organizationId: string,
   useCaseId: string,
   locationTypeId: string,
-  data: z.infer<typeof LocationType>
+  data: z.infer<typeof LocationType>,
+  // Saved fields removed in the form: the server deletes them with their
+  // values and mappings, and refuses to drop a field in use that isn't named
+  deletedFieldIds: string[] = []
 ): Promise<z.infer<typeof LocationTypeRecord>> =>
   axios
     .put(
       `/api/organizations/${organizationId}/use_cases/${useCaseId}/location-types/${locationTypeId}`,
-      data
+      { ...data, deleted_field_ids: deletedFieldIds }
     )
     .then((response) => LocationTypeRecord.parse(response.data));
 
@@ -465,14 +469,27 @@ export const updateField = (
     )
     .then((response) => FieldRecord.parse(response.data));
 
-export const deleteField = (
+// What deleting the field would remove
+export const getFieldUsage = (
   organizationId: string,
   useCaseId: string,
   fieldId: string
+): Promise<FieldUsageCounts> =>
+  axios
+    .get(`/api/organizations/${organizationId}/use_cases/${useCaseId}/fields/${fieldId}/usage`)
+    .then((response) => FieldUsage.parse(response.data));
+
+// Without force a field in use is refused with 409 FIELD_IN_USE
+export const deleteField = (
+  organizationId: string,
+  useCaseId: string,
+  fieldId: string,
+  { force = false }: { force?: boolean } = {}
 ): Promise<void> =>
   axios
     .delete(
-      `/api/organizations/${organizationId}/use_cases/${useCaseId}/fields/${fieldId}`
+      `/api/organizations/${organizationId}/use_cases/${useCaseId}/fields/${fieldId}`,
+      { params: force ? { force: "true" } : undefined }
     )
     .then(() => undefined);
 

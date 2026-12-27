@@ -1,5 +1,6 @@
 import { checkOrganizationAuthorization } from "@/lib/authorization";
 import db from "@/services/db";
+import { unconfirmedRemovedFieldsInUse } from "@/services/field-deletion";
 import { deleteUnusedLocationType } from "@/services/location-type-deletion";
 import { LocationType, LocationTypeRecord } from "@/types";
 import { NextRequest, NextResponse } from "next/server";
@@ -106,6 +107,25 @@ export async function PUT(
 
   const body = await request.json();
   const data = LocationTypeRecord.parse(body);
+  // Saved fields the user removed in the form, having seen in the delete
+  // dialog what goes with them
+  const confirmedFieldIds = z.array(z.string().uuid()).default([]).parse(body?.deleted_field_ids);
+
+  // Fields left out of the body are deleted. One that holds values or
+  // mappings is deleted only when the body names it in deleted_field_ids,
+  // so a client that just leaves a field out can't lose its values.
+  const keptFieldIds = data.fields.flatMap((f) => ("id" in f && f.id ? [f.id] : []));
+  const fieldsInUse = await unconfirmedRemovedFieldsInUse(db, organizationId, useCaseId, {
+    locationTypeId,
+    keptFieldIds,
+    confirmedFieldIds,
+  });
+  if (fieldsInUse.length > 0) {
+    return NextResponse.json(
+      { error: "Fields are in use", code: "FIELD_IN_USE", field_ids: fieldsInUse },
+      { status: 409 }
+    );
+  }
 
   // Update object
   const result = await db.raw(

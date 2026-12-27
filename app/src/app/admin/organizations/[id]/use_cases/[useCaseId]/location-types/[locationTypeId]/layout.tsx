@@ -73,7 +73,7 @@ const LocationTypeLayout = ({ children }: { children: ReactNode }) => {
       />
       <LocationTypeEditor
         defaultValues={data && "id" in data ? data : { name: "", fields: [] }}
-        mutation={async (organizationId, useCaseId, values) => {
+        mutation={async (organizationId, useCaseId, values, deletedFieldIds) => {
           if (locationTypeId === "new") {
             return await createLocationType(
               organizationId,
@@ -85,7 +85,8 @@ const LocationTypeLayout = ({ children }: { children: ReactNode }) => {
             organizationId,
             useCaseId,
             data?.id!,
-            toApiData(values)
+            toApiData(values),
+            deletedFieldIds
           );
         }}
       >

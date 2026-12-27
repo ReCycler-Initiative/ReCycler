@@ -110,6 +110,8 @@ type UseEditorProps<ApiData, FormData> = {
   toFormState?: (data: ApiData) => FormData;
   toApiData: (data: FormData) => ApiData;
   onSuccess?: () => void;
+  // A message for an error the editor knows better than "save failed"
+  errorMessage?: (error: Error) => string | undefined;
 };
 
 type UseEditorReturn<ApiData, FormData extends FieldValues> = {
@@ -126,6 +128,7 @@ export const useEditor = <ApiData, FormData extends FieldValues>({
   toApiData,
   toFormState,
   onSuccess,
+  errorMessage,
 }: UseEditorProps<ApiData, FormData>): UseEditorReturn<ApiData, FormData> => {
   const queryClient = useQueryClient();
   const messages = useMessages();
@@ -146,8 +149,8 @@ export const useEditor = <ApiData, FormData extends FieldValues>({
       }
       onSuccess?.();
     },
-    onError: () => {
-      toast.error(messages.editor.saveFailed);
+    onError: (error) => {
+      toast.error(errorMessage?.(error) ?? messages.editor.saveFailed);
     },
   });
 

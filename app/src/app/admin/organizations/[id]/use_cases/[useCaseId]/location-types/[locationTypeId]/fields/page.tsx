@@ -1,11 +1,13 @@
 "use client";
 
+import { FieldDeleteDialog } from "@/components/admin/field-delete-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { useMessages } from "@/i18n/locale-provider";
 import { Field, FieldRecord } from "@/types";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { z } from "zod";
@@ -21,6 +23,10 @@ const FieldSchema = z.union([Field, FieldRecord]);
 
 type FieldItem = z.infer<typeof FieldSchema>;
 
+// The id of a field that has been saved, null for one added in this form
+const savedFieldId = (field: FieldItem): string | null =>
+  "id" in field && typeof field.id === "string" ? field.id : null;
+
 export default function FieldsPage() {
   const messages = useMessages();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -32,6 +38,23 @@ export default function FieldsPage() {
   });
 
   const fieldForm = useFieldForm();
+
+  const { id: organizationId, useCaseId } = useParams<{
+    id: string;
+    useCaseId: string;
+  }>();
+  // The field whose delete is being confirmed, by its place in the form
+  const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
+  const fieldToDelete: FieldItem | null =
+    deleteIndex === null ? null : form.getValues(`fields.${deleteIndex}`);
+
+  // The field leaves the form only: saving deletes it on the server, and the
+  // editor tells the server it was confirmed here
+  const confirmDelete = () => {
+    if (deleteIndex === null) return;
+    fieldsArray.remove(deleteIndex);
+    setDeleteIndex(null);
+  };
 
   const openNew = () => {
     fieldForm.reset(fieldFormDefaultValues);
@@ -162,18 +185,7 @@ export default function FieldsPage() {
                           variant="ghost"
                           size="icon"
                           className="text-destructive hover:text-destructive"
-                          onClick={() => {
-                            if (
-                              confirm(
-                                messages.adminFieldsPage.deleteConfirm.replace(
-                                  "{name}",
-                                  field.name
-                                )
-                              )
-                            ) {
-                              fieldsArray.remove(index);
-                            }
-                          }}
+                          onClick={() => setDeleteIndex(index)}
                           aria-label={messages.adminFieldsPage.deleteFieldAria}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -187,6 +199,19 @@ export default function FieldsPage() {
           </div>
         </div>
       )}
+      <FieldDeleteDialog
+        organizationId={organizationId}
+        useCaseId={useCaseId}
+        field={
+          fieldToDelete && {
+            id: savedFieldId(fieldToDelete),
+            name: fieldToDelete.name,
+          }
+        }
+        deferred
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteIndex(null)}
+      />
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="field-editor-dialog sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>

@@ -2,6 +2,7 @@
 
 import { PageTemplate } from "@/components/admin/page-template";
 import { PageIntro } from "@/components/admin/page-intro";
+import { FieldDeleteDialog } from "@/components/admin/field-delete-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -118,14 +119,19 @@ export default function FieldsPage() {
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  // The field whose delete is being confirmed
+  const [fieldToDelete, setFieldToDelete] = useState<FieldItem | null>(null);
+
   const deleteMutation = useMutation({
+    // The user has seen what goes with the field in the dialog
     mutationFn: (fieldId: string) =>
-      deleteField(organizationId, useCaseId, fieldId),
+      deleteField(organizationId, useCaseId, fieldId, { force: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
-      toast.success("Kenttä poistettu");
+      toast.success(messages.adminFieldsPage.deleteSuccess);
+      setFieldToDelete(null);
     },
-    onError: () => toast.error("Poisto epäonnistui"),
+    onError: () => toast.error(messages.adminFieldsPage.deleteFailed),
   });
 
   const reorderMutation = useMutation({
@@ -252,15 +258,7 @@ export default function FieldsPage() {
                           size="icon"
                           className="text-destructive hover:text-destructive"
                           disabled={deleteMutation.isPending}
-                          onClick={() => {
-                            if (
-                              confirm(
-                                `Poistetaanko kenttä "${field.name}"?\n\nTämä poistaa myös kaikki kohteiden arvot tältä kentältä.`
-                              )
-                            ) {
-                              deleteMutation.mutate(field.id);
-                            }
-                          }}
+                          onClick={() => setFieldToDelete(field)}
                           aria-label="Poista kenttä"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -274,6 +272,15 @@ export default function FieldsPage() {
           </div>
         )}
       </PageTemplate>
+
+      <FieldDeleteDialog
+        organizationId={organizationId}
+        useCaseId={useCaseId}
+        field={fieldToDelete}
+        isPending={deleteMutation.isPending}
+        onConfirm={() => fieldToDelete && deleteMutation.mutate(fieldToDelete.id)}
+        onClose={() => setFieldToDelete(null)}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="field-editor-dialog sm:max-w-lg max-h-[90vh] overflow-y-auto">

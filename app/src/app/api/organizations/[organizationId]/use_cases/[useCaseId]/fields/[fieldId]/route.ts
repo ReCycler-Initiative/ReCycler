@@ -1,4 +1,5 @@
 import db from "@/services/db";
+import { deleteField } from "@/services/field-deletion";
 import { checkOrganizationAuthorization } from "@/lib/authorization";
 import { FieldRecord } from "@/types";
 import { NextRequest, NextResponse } from "next/server";
@@ -138,21 +139,19 @@ export async function DELETE(
   );
   if (!authResult.authorized) return authResult.response!;
 
-  const result = await db.raw(
-    `
-    DELETE FROM recycler.fields f
-    USING recycler.use_cases uc
-    WHERE f.use_case_id = uc.id
-      AND uc.organization_id = ?::uuid
-      AND uc.id = ?::uuid
-      AND f.id = ?::uuid
-    RETURNING f.id
-    `,
-    [organizationId, useCaseId, fieldId]
-  );
+  // Without force a field that holds values or mappings is not deleted:
+  // the response tells what deleting it would remove
+  const force = request.nextUrl.searchParams.get("force") === "true";
+  const result = await deleteField(db, organizationId, useCaseId, fieldId, { force });
 
-  if (!result.rows[0]) {
+  if (result.status === "not_found") {
     return NextResponse.json({ error: "Field not found" }, { status: 404 });
+  }
+  if (result.status === "in_use") {
+    return NextResponse.json(
+      { error: "Field is in use", code: "FIELD_IN_USE", usage: result.usage },
+      { status: 409 }
+    );
   }
 
   return NextResponse.json({ ok: true });
