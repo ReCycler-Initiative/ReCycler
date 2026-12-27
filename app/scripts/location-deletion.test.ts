@@ -6,6 +6,7 @@ import config from "../knexfile";
 import {
   getDeletedLocationDetails,
   listDeletedLocations,
+  purgeLocations,
   restoreLocations,
   softDeleteLocations,
 } from "../src/services/location-deletion";
@@ -106,5 +107,18 @@ test("details are given only for a deleted location of the use case", async () =
 
     assert.equal(await getDeletedLocationDetails(transaction, useCase.organization_id, useCase.id, second), null);
     assert.equal(await getDeletedLocationDetails(transaction, randomUUID(), useCase.id, first), null);
+  });
+});
+
+test("only deleted locations of the use case are purged", async () => {
+  await withLocations(async (transaction, [first, second]) => {
+    await softDeleteLocations(transaction, useCase.organization_id, useCase.id, [first]);
+    assert.deepEqual(await purgeLocations(transaction, randomUUID(), useCase.id, [first]), []);
+    assert.deepEqual(
+      await purgeLocations(transaction, useCase.organization_id, useCase.id, [first, second]),
+      [first]
+    );
+    assert.equal(await transaction("recycler.locations").where({ id: first }).first(), undefined);
+    assert.ok(await transaction("recycler.locations").where({ id: second }).first());
   });
 });

@@ -1,15 +1,24 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import LocationDetails from "@/components/map/location-details";
 import {
   getDeletedLocationDetails,
   getDeletedLocations,
+  purgeLocations,
   restoreLocations,
 } from "@/services/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Loader2, RotateCcw } from "lucide-react";
+import { ChevronRight, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Fragment, useState } from "react";
 import { toast } from "sonner";
@@ -112,6 +121,11 @@ export const DeletedLocationsView = ({
 
   const queryKey = ["deletedLocations", organizationId, useCaseId];
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [purgeTarget, setPurgeTarget] = useState<{
+    id: string;
+    name: string;
+    imported: boolean;
+  } | null>(null);
   const {
     data: locations = [],
     isLoading,
@@ -145,6 +159,17 @@ export const DeletedLocationsView = ({
       );
     },
     onError: () => toast.error(messages.adminLocations.restoreFailed),
+  });
+
+  const purgeMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      purgeLocations(organizationId, useCaseId, ids),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey });
+      setPurgeTarget(null);
+      toast.success(messages.adminDeletedLocations.purged);
+    },
+    onError: () => toast.error(messages.adminDeletedLocations.purgeFailed),
   });
 
   const formatDate = (date: Date) =>
@@ -226,7 +251,7 @@ export const DeletedLocationsView = ({
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                     {messages.adminDeletedLocations.deletedAtColumn}
                   </th>
-                  <th className="w-32"></th>
+                  <th className="w-44"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -264,7 +289,7 @@ export const DeletedLocationsView = ({
                         <td className="px-4 py-3 text-muted-foreground tabular-nums whitespace-nowrap">
                           {formatDate(location.deleted_at)}
                         </td>
-                        <td className="px-2 text-right">
+                        <td className="px-2 text-right whitespace-nowrap">
                           <Button
                             type="button"
                             variant="ghost"
@@ -282,6 +307,26 @@ export const DeletedLocationsView = ({
                           >
                             <RotateCcw className="h-4 w-4 mr-2" />
                             {messages.adminDeletedLocations.restore}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                            title={messages.adminDeletedLocations.purge}
+                            aria-label={`${messages.adminDeletedLocations.purge}: ${location.name || messages.adminDeletedLocations.unnamed}`}
+                            disabled={purgeMutation.isPending}
+                            onClick={() =>
+                              setPurgeTarget({
+                                id: location.id,
+                                name:
+                                  location.name ||
+                                  messages.adminDeletedLocations.unnamed,
+                                imported: location.source_type === "datasource",
+                              })
+                            }
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </td>
                       </tr>
@@ -304,6 +349,53 @@ export const DeletedLocationsView = ({
           </div>
         </div>
       )}
+      <Dialog
+        open={purgeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !purgeMutation.isPending) setPurgeTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {messages.adminDeletedLocations.purgeTitle}
+            </DialogTitle>
+            <DialogDescription>
+              {purgeTarget &&
+                messages.adminDeletedLocations.purgeDescription.replace(
+                  "{name}",
+                  purgeTarget.name
+                )}
+            </DialogDescription>
+          </DialogHeader>
+          {purgeTarget?.imported && (
+            <p className="text-sm text-muted-foreground">
+              {messages.adminDeletedLocations.purgeImportedWarning}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={purgeMutation.isPending}
+              onClick={() => setPurgeTarget(null)}
+            >
+              {messages.adminDeletedLocations.purgeCancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              isLoading={purgeMutation.isPending}
+              disabled={!purgeTarget || purgeMutation.isPending}
+              onClick={() => {
+                if (purgeTarget) purgeMutation.mutate([purgeTarget.id]);
+              }}
+            >
+              {messages.adminDeletedLocations.purge}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

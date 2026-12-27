@@ -194,6 +194,18 @@ export const deleteLocations = (
     )
     .then((response) => z.object({ deleted: z.number() }).parse(response.data).deleted);
 
+export const purgeLocations = (
+  organizationId: string,
+  useCaseId: string,
+  ids: string[]
+): Promise<number> =>
+  axios
+    .post(
+      `/api/organizations/${organizationId}/use_cases/${useCaseId}/locations/purge`,
+      { ids }
+    )
+    .then((response) => z.object({ purged: z.number() }).parse(response.data).purged);
+
 export const restoreLocations = (
   organizationId: string,
   useCaseId: string,

@@ -147,3 +147,27 @@ export const restoreLocations = async (
   );
   return result.rows.map((row: { id: string }) => row.id);
 };
+
+// Removes deleted locations for good (their field values go with them).
+// Locations that aren't deleted are left alone.
+export const purgeLocations = async (
+  database: Knex,
+  organizationId: string,
+  useCaseId: string,
+  ids: string[]
+): Promise<string[]> => {
+  const result = await database.raw(
+    `
+      DELETE FROM recycler.locations l
+      USING recycler.use_cases uc
+      WHERE l.use_case_id = uc.id
+        AND uc.organization_id = ?::uuid
+        AND uc.id = ?::uuid
+        AND l.id = ANY(?::uuid[])
+        AND l.deleted_at IS NOT NULL
+      RETURNING l.id;
+    `,
+    [organizationId, useCaseId, ids]
+  );
+  return result.rows.map((row: { id: string }) => row.id);
+};
