@@ -13,6 +13,8 @@ import { PageTemplate } from "@/components/admin/page-template";
 import { PageGuide } from "@/components/admin/page-guide";
 import { PageIntro } from "@/components/admin/page-intro";
 import { LocationEditPanel } from "@/components/admin/location-edit-panel";
+import { LocationsTabs } from "@/components/admin/locations-tabs";
+import { DeletedLocationsView } from "@/components/admin/deleted-locations-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -58,6 +60,7 @@ const LocationsPage = () => {
   const initialLocationId = searchParams.get("location");
   // Set when coming from the location types list: show only this type
   const initialTypeId = searchParams.get("type");
+  const showDeleted = searchParams.get("view") === "deleted";
   const [selectedId, setSelectedId] = useState<string | null>(initialLocationId);
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
@@ -172,6 +175,9 @@ const LocationsPage = () => {
     }),
     queryClient.invalidateQueries({
       queryKey: ["locationTypes", organizationId, params.useCaseId],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["deletedLocations", organizationId, params.useCaseId],
     }),
   ]);
 
@@ -394,7 +400,7 @@ const LocationsPage = () => {
         <PageIntro
           title={messages.adminLocations.title}
           description={messages.adminLocations.description}
-          actions={!addMode ? (
+          actions={!addMode && !showDeleted ? (
             <Button
               variant="outline"
               className="locations-outline-button"
@@ -426,20 +432,34 @@ const LocationsPage = () => {
           description={messages.adminLocations.guideDescription}
           steps={messages.adminLocations.guideSteps}
         />
+        <LocationsTabs
+          organizationId={organizationId}
+          useCaseId={params.useCaseId}
+          active={showDeleted ? "deleted" : "locations"}
+          className="mt-6"
+        />
       </div>
-      {isLoading && (
+      {showDeleted && (
+        <div className="locations-page px-4 pb-6">
+          <DeletedLocationsView
+            organizationId={organizationId}
+            useCaseId={params.useCaseId}
+          />
+        </div>
+      )}
+      {!showDeleted && isLoading && (
         <div className="flex items-center justify-center h-96">
           <p className="text-muted-foreground">{messages.adminLocations.loadingLocations}</p>
         </div>
       )}
 
-      {isError && (
+      {!showDeleted && isError && (
         <div className="flex items-center justify-center h-96">
           <p className="text-destructive">{messages.adminLocations.loadError}</p>
         </div>
       )}
 
-      {!isLoading && !isError && (
+      {!showDeleted && !isLoading && !isError && (
         <SplitMapLayout
           map={
             <AdminMapView

@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import knex, { Knex } from "knex";
 import config from "../knexfile";
-import { restoreLocations, softDeleteLocations } from "../src/services/location-deletion";
+import {
+  getDeletedLocationDetails,
+  listDeletedLocations,
+  restoreLocations,
+  softDeleteLocations,
+} from "../src/services/location-deletion";
 
 const connection = config.connection as { host?: string; port?: number };
 assert.ok(["localhost", "127.0.0.1"].includes(connection.host ?? ""), "Tests require a local database");
@@ -69,5 +74,37 @@ test("wrong organization or use case changes nothing", async () => {
     assert.deepEqual(await restoreLocations(transaction, randomUUID(), useCase.id, ids), []);
     assert.deepEqual(await restoreLocations(transaction, useCase.organization_id, randomUUID(), ids), []);
     for (const id of ids) assert.ok(await deletedAt(transaction, id));
+  });
+});
+
+test("only deleted locations of the use case are listed", async () => {
+  await withLocations(async (transaction, [first, second]) => {
+    await softDeleteLocations(transaction, useCase.organization_id, useCase.id, [first]);
+    const listed = await listDeletedLocations(transaction, useCase.organization_id, useCase.id);
+    const ids = listed.map((location) => location.id);
+    assert.ok(ids.includes(first));
+    assert.ok(!ids.includes(second));
+    const location = listed.find((item) => item.id === first);
+    assert.equal(location?.source_type, "manual");
+    assert.ok(location?.deleted_at instanceof Date);
+    assert.deepEqual(await listDeletedLocations(transaction, randomUUID(), useCase.id), []);
+  });
+});
+
+test("details are given only for a deleted location of the use case", async () => {
+  await withLocations(async (transaction, [first, second]) => {
+    await transaction("recycler.locations").where({ id: first })
+      .update({ geom: transaction.raw("ST_SetSRID(ST_MakePoint(24.94, 60.17), 4326)") });
+    await softDeleteLocations(transaction, useCase.organization_id, useCase.id, [first]);
+
+    const details = await getDeletedLocationDetails(transaction, useCase.organization_id, useCase.id, first);
+    assert.equal(details?.id, first);
+    assert.equal(details?.lng, 24.94);
+    assert.equal(details?.lat, 60.17);
+    assert.equal(details?.properties.name, "Bulk deletion test location");
+    assert.deepEqual(details?.properties.fields, []);
+
+    assert.equal(await getDeletedLocationDetails(transaction, useCase.organization_id, useCase.id, second), null);
+    assert.equal(await getDeletedLocationDetails(transaction, randomUUID(), useCase.id, first), null);
   });
 });

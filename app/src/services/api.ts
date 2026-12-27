@@ -19,6 +19,7 @@ import {
   UseCase,
 } from "@/types";
 import axios from "axios";
+import { DeletedLocation, DeletedLocationDetails } from "@/services/location-deletion";
 import { z } from "zod";
 
 export const getCollectionSpots = async (): Promise<
@@ -162,6 +163,23 @@ export const deleteLocation = (
       `/api/organizations/${organizationId}/use_cases/${useCaseId}/locations/${locationId}`
     )
     .then(() => undefined);
+
+export const getDeletedLocations = (
+  organizationId: string,
+  useCaseId: string
+): Promise<z.infer<typeof DeletedLocation>[]> =>
+  axios
+    .get(`/api/organizations/${organizationId}/use_cases/${useCaseId}/locations/deleted`)
+    .then((response) => z.array(DeletedLocation).parse(response.data));
+
+export const getDeletedLocationDetails = (
+  organizationId: string,
+  useCaseId: string,
+  locationId: string
+): Promise<z.infer<typeof DeletedLocationDetails>> =>
+  axios
+    .get(`/api/organizations/${organizationId}/use_cases/${useCaseId}/locations/deleted/${locationId}`)
+    .then((response) => DeletedLocationDetails.parse(response.data));
 
 // Return how many locations changed
 export const deleteLocations = (
