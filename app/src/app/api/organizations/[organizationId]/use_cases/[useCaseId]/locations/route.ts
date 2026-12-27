@@ -47,7 +47,7 @@ export async function GET(
 
   const rows = z.array(DbLocation).parse(result.rows);
 
-  // get_locations returns one row per field (LEFT JOIN) — group by location
+  // The query returns one row per field (LEFT JOIN) — group by location
   const locationMap = new Map<
     string,
     {
