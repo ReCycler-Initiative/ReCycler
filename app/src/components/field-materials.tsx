@@ -50,6 +50,9 @@ export const FieldMaterials = ({
 
   const multiSelectFields = fields?.filter((f) => f.field_type === "multi_select") ?? [];
   const showTypes = locationTypes.length > 1 && !!onTypeSelectionChange;
+  // Fields go under type headings whenever there is more than one type, also
+  // when the types are chosen outside this component
+  const groupByType = locationTypes.length > 1;
 
   const toggleType = (typeId: string) => {
     if (!onTypeSelectionChange) return;
@@ -147,7 +150,7 @@ export const FieldMaterials = ({
       )}
       {untypedFields.map(renderField)}
       {typeGroups.map(({ type, fields: groupFields }) =>
-        showTypes ? (
+        groupByType ? (
           <section key={type.id} className="space-y-4">
             <h2 className="text-base font-semibold border-b border-gray-200 pb-1">{type.name}</h2>
             {groupFields.map(renderField)}
