@@ -163,6 +163,31 @@ export const deleteLocation = (
     )
     .then(() => undefined);
 
+// Return how many locations changed
+export const deleteLocations = (
+  organizationId: string,
+  useCaseId: string,
+  ids: string[]
+): Promise<number> =>
+  axios
+    .post(
+      `/api/organizations/${organizationId}/use_cases/${useCaseId}/locations/bulk-delete`,
+      { ids }
+    )
+    .then((response) => z.object({ deleted: z.number() }).parse(response.data).deleted);
+
+export const restoreLocations = (
+  organizationId: string,
+  useCaseId: string,
+  ids: string[]
+): Promise<number> =>
+  axios
+    .post(
+      `/api/organizations/${organizationId}/use_cases/${useCaseId}/locations/restore`,
+      { ids }
+    )
+    .then((response) => z.object({ restored: z.number() }).parse(response.data).restored);
+
 export const createOrganization = async (
   request: z.infer<typeof CreateOrganizationRequest>
 ) =>

@@ -24,16 +24,18 @@ import {
 } from "@/components/ui/dialog";
 import { LocationTypeChips } from "@/components/location-type-chips";
 import { FieldMaterials, FieldSelections } from "@/components/field-materials";
-import { Plus, SlidersHorizontal, X } from "lucide-react";
+import { Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { filterAdminLocations, LocationSourceFilter } from "@/lib/location-filters";
 import { localizeMaterialNameCandidate } from "@/lib/material-translations";
 import {
   deleteLocation,
+  deleteLocations,
   getLocations,
   getLocationTypes,
   getUseCaseById,
   getFields,
+  restoreLocations,
 } from "@/services/api";
 import { toast } from "sonner";
 
@@ -78,6 +80,8 @@ const LocationsPage = () => {
   const [editPolygonParts, setEditPolygonParts] = useState<[number, number][][]>([]);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  // Ids of the shown locations, taken when the bulk delete dialog opens
+  const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<
     { id: string; name: string } | null
   >(null);
@@ -144,20 +148,70 @@ const LocationsPage = () => {
     setSourceType("all");
   };
 
+  // Location type counts change with the locations
+  const refreshLocations = () => Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: ["locations", organizationId, params.useCaseId],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["locationTypes", organizationId, params.useCaseId],
+    }),
+  ]);
+
+  const countMessage = (count: number, one: string, many: string) =>
+    count === 1 ? one : many.replace("{count}", String(count));
+
+  const restoreMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      restoreLocations(organizationId, params.useCaseId, ids),
+    onSuccess: async (restored) => {
+      await refreshLocations();
+      toast.success(countMessage(
+        restored,
+        messages.adminLocations.locationsRestoredOne,
+        messages.adminLocations.locationsRestoredMany
+      ));
+    },
+    onError: () => toast.error(messages.adminLocations.restoreFailed),
+  });
+
+  const toastWithUndo = (message: string, ids: string[]) =>
+    toast.success(message, {
+      duration: 10000,
+      action: {
+        label: messages.adminLocations.undo,
+        onClick: () => restoreMutation.mutate(ids),
+      },
+    });
+
   const deleteMutation = useMutation({
     mutationFn: (locationId: string) =>
       deleteLocation(organizationId, params.useCaseId, locationId),
-    onSuccess: async () => {
-      const deletedId = deleteTarget?.id;
-      await queryClient.invalidateQueries({
-        queryKey: ["locations", organizationId, params.useCaseId],
-      });
+    onSuccess: async (_, locationId) => {
+      await refreshLocations();
       setDeleteDialogOpen(false);
       setDeleteTarget(null);
       setEditId(null);
-      if (deletedId && selectedId === deletedId) setSelectedId(null);
-      toast.success(messages.adminLocationPanel.locationDeleted);
+      if (selectedId === locationId) setSelectedId(null);
+      toastWithUndo(messages.adminLocationPanel.locationDeleted, [locationId]);
     },
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      deleteLocations(organizationId, params.useCaseId, ids),
+    onSuccess: async (deleted, ids) => {
+      await refreshLocations();
+      setBulkDeleteIds(null);
+      if (editId && ids.includes(editId)) setEditId(null);
+      if (selectedId && ids.includes(selectedId)) setSelectedId(null);
+      toastWithUndo(countMessage(
+        deleted,
+        messages.adminLocations.locationsDeletedOne,
+        messages.adminLocations.locationsDeletedMany
+      ), ids);
+    },
+    onError: () => toast.error(messages.adminLocations.deleteFailed),
   });
 
   // Transform GeoJSON data to LocationMarker format
@@ -201,6 +255,20 @@ const LocationsPage = () => {
     const ids = new Set(filteredGeoJson?.features.map((feature) => feature.properties.id));
     return locations.filter((location) => ids.has(location.id));
   }, [locations, filteredGeoJson]);
+
+  // How many of the locations to bulk delete each type has
+  const bulkDeleteTypeCounts = useMemo(() => {
+    if (!bulkDeleteIds) return [];
+    const ids = new Set(bulkDeleteIds);
+    const counts = new Map<string, number>();
+    for (const location of locations) {
+      if (!ids.has(location.id)) continue;
+      const typeName = location.typeName ?? messages.adminLocations.noLocationType;
+      counts.set(typeName, (counts.get(typeName) ?? 0) + 1);
+    }
+    return Array.from(counts, ([typeName, count]) => ({ typeName, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [bulkDeleteIds, locations, messages]);
 
   const totalPages = Math.max(
     1,
@@ -524,6 +592,21 @@ const LocationsPage = () => {
                 </span>
                 <span>{messages.adminLocations.page} {currentPage} / {totalPages}</span>
               </div>
+              {activeFilterCount > 0 && filteredLocations.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => setBulkDeleteIds(filteredLocations.map((location) => location.id))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {messages.adminLocations.bulkDelete.replace(
+                    "{count}",
+                    String(filteredLocations.length)
+                  )}
+                </Button>
+              )}
             </div>
 
             <AdminList
@@ -672,6 +755,59 @@ const LocationsPage = () => {
               onClick={() => {
                 if (!deleteTarget?.id) return;
                 deleteMutation.mutate(deleteTarget.id);
+              }}
+            >
+              {messages.adminLocations.delete}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={bulkDeleteIds !== null}
+        onOpenChange={(open) => {
+          if (!open && !bulkDeleteMutation.isPending) setBulkDeleteIds(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {countMessage(
+                bulkDeleteIds?.length ?? 0,
+                messages.adminLocations.bulkDeleteTitleOne,
+                messages.adminLocations.bulkDeleteTitleMany
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>{messages.adminLocations.bulkDeleteDescription}</p>
+            <ul className="space-y-1">
+              {bulkDeleteTypeCounts.map(({ typeName, count }) => (
+                <li key={typeName} className="flex justify-between gap-4">
+                  <span className="break-words">{typeName}</span>
+                  <span className="font-medium text-foreground">{count}</span>
+                </li>
+              ))}
+            </ul>
+            <p>{messages.adminLocations.bulkDeleteUndoHint}</p>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="locations-outline-button"
+              onClick={() => setBulkDeleteIds(null)}
+              disabled={bulkDeleteMutation.isPending}
+            >
+              {messages.adminLocationPanel.cancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="locations-primary-button"
+              isLoading={bulkDeleteMutation.isPending}
+              disabled={!bulkDeleteIds?.length || bulkDeleteMutation.isPending}
+              onClick={() => {
+                if (bulkDeleteIds?.length) bulkDeleteMutation.mutate(bulkDeleteIds);
               }}
             >
               {messages.adminLocations.delete}

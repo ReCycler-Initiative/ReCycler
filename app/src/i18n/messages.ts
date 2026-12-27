@@ -313,10 +313,24 @@ const baseFi = {
     next: "Seuraava",
     deleteConfirmTitle: "Poistetaanko kohde?",
     deleteConfirmNamed:
-      'Oletko varma, että haluat poistaa kohteen "{name}"? Tätä ei voi perua.',
+      'Oletko varma, että haluat poistaa kohteen "{name}"? Voit perua poiston heti sen jälkeen.',
     deleteConfirmUnnamed:
-      "Oletko varma, että haluat poistaa tämän kohteen? Tätä ei voi perua.",
+      "Oletko varma, että haluat poistaa tämän kohteen? Voit perua poiston heti sen jälkeen.",
     delete: "Poista",
+    bulkDelete: "Poista näytetyt kohteet ({count})",
+    bulkDeleteTitleOne: "Poistetaanko 1 kohde?",
+    bulkDeleteTitleMany: "Poistetaanko {count} kohdetta?",
+    bulkDeleteDescription:
+      "Poistetaan kaikki suodatuksen näyttämät kohteet, myös muilla listan sivuilla olevat:",
+    bulkDeleteUndoHint: "Voit perua poiston heti sen jälkeen.",
+    noLocationType: "Ei kohdetyyppiä",
+    locationsDeletedOne: "1 kohde poistettu",
+    locationsDeletedMany: "{count} kohdetta poistettu",
+    deleteFailed: "Poisto epäonnistui",
+    undo: "Peru",
+    locationsRestoredOne: "1 kohde palautettu",
+    locationsRestoredMany: "{count} kohdetta palautettu",
+    restoreFailed: "Kohteiden palautus epäonnistui",
     guideTitle: "Mitä kohteilla tehdään?",
     guideDescription:
       "Kohteet ovat kartalla näkyviä paikkoja. Jokainen kohde kuuluu yhteen kohdetyyppiin, ja sen tiedot täytetään tyypin kenttien mukaan.",
@@ -1362,10 +1376,24 @@ const baseEn = {
     next: "Next",
     deleteConfirmTitle: "Delete location?",
     deleteConfirmNamed:
-      'Are you sure you want to delete the location "{name}"? This cannot be undone.',
+      'Are you sure you want to delete the location "{name}"? You can undo it right after.',
     deleteConfirmUnnamed:
-      "Are you sure you want to delete this location? This cannot be undone.",
+      "Are you sure you want to delete this location? You can undo it right after.",
     delete: "Delete",
+    bulkDelete: "Delete shown locations ({count})",
+    bulkDeleteTitleOne: "Delete 1 location?",
+    bulkDeleteTitleMany: "Delete {count} locations?",
+    bulkDeleteDescription:
+      "This deletes every location the filters show, including those on other pages of the list:",
+    bulkDeleteUndoHint: "You can undo it right after.",
+    noLocationType: "No location type",
+    locationsDeletedOne: "1 location deleted",
+    locationsDeletedMany: "{count} locations deleted",
+    deleteFailed: "Could not delete",
+    undo: "Undo",
+    locationsRestoredOne: "1 location restored",
+    locationsRestoredMany: "{count} locations restored",
+    restoreFailed: "Could not restore the locations",
     guideTitle: "What are objects for?",
     guideDescription:
       "Objects are the places shown on the map. Every object belongs to one object type, and its details follow that type's fields.",

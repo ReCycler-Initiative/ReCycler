@@ -1,4 +1,5 @@
 import db from "@/services/db";
+import { softDeleteLocations } from "@/services/location-deletion";
 import { NextRequest, NextResponse } from "next/server";
 import { checkOrganizationAuthorization } from "@/lib/authorization";
 import { z } from "zod";
@@ -301,22 +302,9 @@ export async function DELETE(
     return authResult.response!;
   }
 
-  const deleted = await db.raw(
-    `
-      UPDATE recycler.locations l
-      SET deleted_at = now()
-      FROM recycler.use_cases uc
-      WHERE l.use_case_id = uc.id
-        AND uc.organization_id = ?::uuid
-        AND uc.id = ?::uuid
-        AND l.id = ?::uuid
-        AND l.deleted_at IS NULL
-      RETURNING l.id;
-    `,
-    [organizationId, useCaseId, locationId]
-  );
+  const deleted = await softDeleteLocations(db, organizationId, useCaseId, [locationId]);
 
-  if (!deleted.rows?.[0]) {
+  if (deleted.length === 0) {
     return NextResponse.json({ error: "Location not found" }, { status: 404 });
   }
 
