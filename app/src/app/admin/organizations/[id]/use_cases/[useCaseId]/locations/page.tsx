@@ -22,9 +22,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { LocationTypeChips } from "@/components/location-type-chips";
 import { FieldMaterials, FieldSelections } from "@/components/field-materials";
-import { Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { MoreHorizontal, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useLocale, useMessages } from "@/i18n/locale-provider";
 import { filterAdminLocations, LocationSourceFilter } from "@/lib/location-filters";
 import { localizeMaterialNameCandidate } from "@/lib/material-translations";
@@ -255,6 +261,15 @@ const LocationsPage = () => {
     const ids = new Set(filteredGeoJson?.features.map((feature) => feature.properties.id));
     return locations.filter((location) => ids.has(location.id));
   }, [locations, filteredGeoJson]);
+
+  // All locations of each type, whatever the other filters
+  const locationCountsByType = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const location of locations) {
+      if (location.typeId) counts[location.typeId] = (counts[location.typeId] ?? 0) + 1;
+    }
+    return counts;
+  }, [locations]);
 
   // How many of the locations to bulk delete each type has
   const bulkDeleteTypeCounts = useMemo(() => {
@@ -508,6 +523,7 @@ const LocationsPage = () => {
                   </div>
                   <LocationTypeChips
                     types={locationTypes}
+                    counts={locationCountsByType}
                     isActive={(typeId) => !hiddenTypeIds.includes(typeId)}
                     onToggle={(typeId) => {
                       if (!hiddenTypeIds.includes(typeId) &&
@@ -530,20 +546,20 @@ const LocationsPage = () => {
                   />
                 </div>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="locations-outline-button"
+                  className="locations-outline-button w-full"
                   onClick={() => setFiltersOpen(true)}
                 >
-                  <SlidersHorizontal className="h-4 w-4" />
+                  <SlidersHorizontal className="h-4 w-4 mr-2" />
                   {messages.adminLocations.filters}
                   {activeFilterCount > 0 && ` (${activeFilterCount})`}
                 </Button>
                 {activeFilterCount > 0 && (
-                  <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
+                  <Button type="button" variant="ghost" size="sm" className="w-full" onClick={clearFilters}>
                     {messages.adminLocations.clearFilters}
                   </Button>
                 )}
@@ -556,7 +572,7 @@ const LocationsPage = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-auto max-w-full whitespace-normal text-left text-xs"
+                      className="h-auto max-w-full gap-1.5 whitespace-normal px-2.5 py-1.5 text-left text-xs"
                       aria-label={`${messages.adminLocations.removeFilter}: ${label}`}
                       onClick={() => setFieldFilters((current) => ({
                         ...current,
@@ -571,6 +587,7 @@ const LocationsPage = () => {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="h-auto gap-1.5 px-2.5 py-1.5 text-xs"
                       aria-label={`${messages.adminLocations.removeFilter}: ${sourceLabels[sourceType]}`}
                       onClick={() => setSourceType("all")}
                     >
@@ -590,23 +607,38 @@ const LocationsPage = () => {
                     ? messages.adminLocations.noSearchResults
                     : `${messages.adminLocations.showingResults} ${Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, filteredLocations.length)}-${Math.min(currentPage * ITEMS_PER_PAGE, filteredLocations.length)} / ${filteredLocations.length}`}
                 </span>
-                <span>{messages.adminLocations.page} {currentPage} / {totalPages}</span>
-              </div>
-              {activeFilterCount > 0 && filteredLocations.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={() => setBulkDeleteIds(filteredLocations.map((location) => location.id))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {messages.adminLocations.bulkDelete.replace(
-                    "{count}",
-                    String(filteredLocations.length)
+                <div className="flex items-center gap-2">
+                  <span>{messages.adminLocations.page} {currentPage} / {totalPages}</span>
+                  {activeFilterCount > 0 && filteredLocations.length > 0 && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground"
+                          aria-label={messages.adminLocations.moreActions}
+                          title={messages.adminLocations.moreActions}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setBulkDeleteIds(filteredLocations.map((location) => location.id))}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2 text-destructive" />
+                          {messages.adminLocations.bulkDelete.replace(
+                            "{count}",
+                            String(filteredLocations.length)
+                          )}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   )}
-                </Button>
-              )}
+                </div>
+              </div>
             </div>
 
             <AdminList

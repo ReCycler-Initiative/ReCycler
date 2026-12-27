@@ -318,6 +318,7 @@ const baseFi = {
       "Oletko varma, että haluat poistaa tämän kohteen? Voit perua poiston heti sen jälkeen.",
     delete: "Poista",
     bulkDelete: "Poista näytetyt kohteet ({count})",
+    moreActions: "Lisää toimintoja",
     bulkDeleteTitleOne: "Poistetaanko 1 kohde?",
     bulkDeleteTitleMany: "Poistetaanko {count} kohdetta?",
     bulkDeleteDescription:
@@ -1381,6 +1382,7 @@ const baseEn = {
       "Are you sure you want to delete this location? You can undo it right after.",
     delete: "Delete",
     bulkDelete: "Delete shown locations ({count})",
+    moreActions: "More actions",
     bulkDeleteTitleOne: "Delete 1 location?",
     bulkDeleteTitleMany: "Delete {count} locations?",
     bulkDeleteDescription:
