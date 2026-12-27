@@ -14,7 +14,7 @@ export function withZodPost<T>(
       return await handler(params, req);
     } catch (error) {
       if (error instanceof ZodError) {
-        return NextResponse.json({ error: error.errors }, { status: 400 });
+        return NextResponse.json({ error: error.issues }, { status: 400 });
       }
 
       console.error(error);
@@ -38,7 +38,7 @@ export function withZodGet<T>(
       return await handler(params, req);
     } catch (error) {
       if (error instanceof ZodError) {
-        return NextResponse.json({ error: error.errors }, { status: 400 });
+        return NextResponse.json({ error: error.issues }, { status: 400 });
       }
 
       console.error(error);

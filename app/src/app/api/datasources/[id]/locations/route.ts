@@ -13,7 +13,7 @@ const DataSource = z.object({
     .default("None"),
   dataPath: z.string().optional(),
   fields: z.array(Field),
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
   method: z.enum(["GET", "POST"]).default("GET"),
   name: z.string(),
   status: z.enum(["Active", "Draft"]).default("Draft"),

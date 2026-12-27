@@ -32,7 +32,7 @@ export async function GET(
     return NextResponse.json({ hasAccess: true });
   } catch (error) {
     if (error instanceof ZodError) {
-      return NextResponse.json({ error: error.errors }, { status: 400 });
+      return NextResponse.json({ error: error.issues }, { status: 400 });
     }
 
     console.error("Organization access check error:", error);

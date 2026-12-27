@@ -37,9 +37,9 @@ const FieldFormSchema = z.object({
   ]),
   required: z.boolean(),
   choices: z.array(z.object({ value: z.string() })),
-  choiceColors: z.record(z.string()),
-  choiceInfo: z.record(z.string()),
-  choiceIcons: z.record(z.string()),
+  choiceColors: z.record(z.string(), z.string()),
+  choiceInfo: z.record(z.string(), z.string()),
+  choiceIcons: z.record(z.string(), z.string()),
   placeholder: z.string(),
   helpText: z.string(),
 });
