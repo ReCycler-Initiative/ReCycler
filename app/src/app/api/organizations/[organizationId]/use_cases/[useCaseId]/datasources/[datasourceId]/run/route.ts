@@ -365,7 +365,8 @@ async function fetchJsonPages(
               source_geom = EXCLUDED.source_geom,
               object_id = EXCLUDED.object_id,
               updated_at = now()
-            WHERE
+            -- A deleted location stays deleted and unchanged
+            WHERE recycler.locations.deleted_at IS NULL AND (
               recycler.locations.name IS DISTINCT FROM EXCLUDED.name
               OR recycler.locations.object_id IS DISTINCT FROM EXCLUDED.object_id
               OR NOT ST_Equals(recycler.locations.geom, EXCLUDED.geom)
@@ -377,10 +378,11 @@ async function fetchJsonPages(
                 AND EXCLUDED.source_geom IS NOT NULL
                 AND NOT ST_Equals(recycler.locations.source_geom, EXCLUDED.source_geom)
               )
-            RETURNING id, true AS changed
+            )
+            RETURNING id, true AS changed, false AS deleted
           ),
           existing AS (
-            SELECT l.id, false AS changed
+            SELECT l.id, false AS changed, l.deleted_at IS NOT NULL AS deleted
             FROM recycler.locations l
             CROSS JOIN incoming
             WHERE l.datasource_id = incoming.datasource_id
@@ -405,9 +407,9 @@ async function fetchJsonPages(
                 )
               )
           )
-          SELECT id, changed FROM upserted
+          SELECT id, changed, deleted FROM upserted
           UNION ALL
-          SELECT id, changed FROM existing
+          SELECT id, changed, deleted FROM existing
           WHERE NOT EXISTS (SELECT 1 FROM upserted)
           LIMIT 1
           `,
@@ -433,7 +435,14 @@ async function fetchJsonPages(
 
         const locationId: string = upsertResult.rows[0].id;
         const changed = Boolean(upsertResult.rows[0].changed);
+        // Kept as seen so the stale cleanup below doesn't remove it, which
+        // would let the next import create it again
         seenLocationIds.add(locationId);
+
+        if (upsertResult.rows[0].deleted) {
+          rowsSkipped++;
+          continue;
+        }
 
         // Upsert field values
         for (const mapping of mappings) {

@@ -30,6 +30,7 @@ export async function GET(
         SELECT COUNT(*)::int
         FROM recycler.locations l
         WHERE l.object_id = o.id
+          AND l.deleted_at IS NULL
       ) as location_count
     FROM recycler.objects o
     INNER JOIN recycler.use_cases uc ON o.use_case_id = uc.id

@@ -58,6 +58,7 @@ export async function GET(
         WHERE uc.organization_id = ?::uuid
           AND uc.id = ?::uuid
           AND l.id = ?::uuid
+          AND l.deleted_at IS NULL
         ORDER BY f.order;
       `,
       [organizationId, useCaseId, locationId]
@@ -185,6 +186,7 @@ export async function PUT(
             AND uc.organization_id = ?::uuid
             AND uc.id = ?::uuid
             AND l.id = ?::uuid
+            AND l.deleted_at IS NULL
           RETURNING l.id;
         `
       : hasSourceGeometryField
@@ -199,6 +201,7 @@ export async function PUT(
               AND uc.organization_id = ?::uuid
               AND uc.id = ?::uuid
               AND l.id = ?::uuid
+              AND l.deleted_at IS NULL
             RETURNING l.id;
           `
         : `
@@ -211,6 +214,7 @@ export async function PUT(
               AND uc.organization_id = ?::uuid
               AND uc.id = ?::uuid
               AND l.id = ?::uuid
+              AND l.deleted_at IS NULL
             RETURNING l.id;
           `,
     hasSourceGeometryField && source_geometry
@@ -299,12 +303,14 @@ export async function DELETE(
 
   const deleted = await db.raw(
     `
-      DELETE FROM recycler.locations l
-      USING recycler.use_cases uc
+      UPDATE recycler.locations l
+      SET deleted_at = now()
+      FROM recycler.use_cases uc
       WHERE l.use_case_id = uc.id
         AND uc.organization_id = ?::uuid
         AND uc.id = ?::uuid
         AND l.id = ?::uuid
+        AND l.deleted_at IS NULL
       RETURNING l.id;
     `,
     [organizationId, useCaseId, locationId]

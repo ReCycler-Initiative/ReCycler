@@ -44,6 +44,7 @@ export async function GET(
       LEFT JOIN recycler.location_fields lf ON lf.location_id = l.id
       LEFT JOIN recycler.fields f ON f.id = lf.field_id
       WHERE uc.id = ?::uuid AND uc.organization_id = ?::uuid
+        AND l.deleted_at IS NULL
         AND (?::uuid IS NULL OR l.object_id = ?::uuid)
       ORDER BY l.name, f.order NULLS LAST;
     `,

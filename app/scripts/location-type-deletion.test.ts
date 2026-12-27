@@ -62,6 +62,38 @@ test("type with a location cannot be deleted", async () => {
   });
 });
 
+test("deleted locations don't prevent deleting their type and go with it", async () => {
+  await withFixture(async (transaction, typeId, fieldId) => {
+    const locationId = randomUUID();
+    await transaction("recycler.locations").insert({
+      id: locationId, use_case_id: useCase.id, object_id: typeId,
+      name: "Deletion test deleted location", deleted_at: transaction.fn.now(),
+    });
+    await transaction("recycler.location_fields").insert({
+      location_id: locationId, field_id: fieldId, value: JSON.stringify(["Deleted value"]),
+    });
+    assert.equal(await deleteUnusedLocationType(transaction, useCase.organization_id, useCase.id, typeId), "deleted");
+    assert.equal(await transaction("recycler.locations").where("id", locationId).first(), undefined);
+    assert.equal(await transaction("recycler.objects").where("id", typeId).first(), undefined);
+  });
+});
+
+test("field values of a deleted location of another type don't prevent deletion", async () => {
+  await withFixture(async (transaction, typeId, fieldId) => {
+    const locationId = randomUUID();
+    await transaction("recycler.locations").insert({
+      id: locationId, use_case_id: useCase.id,
+      name: "Deletion test deleted untyped location", deleted_at: transaction.fn.now(),
+    });
+    await transaction("recycler.location_fields").insert({
+      location_id: locationId, field_id: fieldId, value: JSON.stringify(["Deleted value"]),
+    });
+    assert.equal(await deleteUnusedLocationType(transaction, useCase.organization_id, useCase.id, typeId), "deleted");
+    assert.equal(await transaction("recycler.location_fields").where("field_id", fieldId).first(), undefined);
+    assert.ok(await transaction("recycler.locations").where("id", locationId).first());
+  });
+});
+
 test("type with a data source cannot be deleted", async () => {
   await withFixture(async (transaction, typeId) => {
     await transaction("recycler.datasources").insert({

@@ -96,6 +96,7 @@ export function createUseCaseLocationFinder(
          FROM recycler.locations l
          ${LOCATION_JOINS}
          WHERE l.use_case_id = ?::uuid
+           AND l.deleted_at IS NULL
            AND l.geom IS NOT NULL
            AND translate(lower(l.name || ' ' || coalesce(addr.value::text, '')), 'äöåéü', 'aoaeu')
                LIKE ANY (?::text[])
@@ -128,6 +129,7 @@ export function createUseCaseLocationFinder(
          FROM recycler.locations l
          ${LOCATION_JOINS}
          WHERE l.use_case_id = ?::uuid
+           AND l.deleted_at IS NULL
            AND l.geom IS NOT NULL
            ${choiceFilter}
          ORDER BY l.geom::geography <-> ${point}
