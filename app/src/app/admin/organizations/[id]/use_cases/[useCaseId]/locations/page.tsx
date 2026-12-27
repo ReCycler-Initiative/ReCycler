@@ -130,13 +130,21 @@ const LocationsPage = () => {
   const fieldTypeIds = useMemo(() => Object.fromEntries(
     (fieldsQuery.data ?? []).map((field) => [field.id, field.object_id ?? null])
   ), [fieldsQuery.data]);
+  // With several types shown, a filter's label tells which type it is for
+  const visibleTypes = locationTypes.filter((type) => !hiddenTypeIds.includes(type.id));
+  const typeNames = new Map(locationTypes.map((type) => [type.id, type.name]));
   const activeFieldChoices = (fieldsQuery.data ?? []).flatMap((field) =>
     (fieldFilters[field.id] ?? []).flatMap((index) => {
       const choice = field.options?.choices?.[index];
-      return choice === undefined ? [] : [{
+      if (choice === undefined) return [];
+      const typeName = visibleTypes.length > 1 && field.object_id
+        ? typeNames.get(field.object_id)
+        : undefined;
+      const fieldLabel = `${field.name}: ${localizeMaterialNameCandidate(choice, locale)}`;
+      return [{
         fieldId: field.id,
         index,
-        label: `${field.name}: ${localizeMaterialNameCandidate(choice, locale)}`,
+        label: typeName ? `${typeName} · ${fieldLabel}` : fieldLabel,
       }];
     })
   );
