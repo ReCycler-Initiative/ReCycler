@@ -88,6 +88,9 @@ const LocationTypesPage = () => {
                 <th className="px-4 py-3 text-center font-medium text-muted-foreground">
                   {messages.adminLocationTypesListPage.fieldsColumn}
                 </th>
+                <th className="px-4 py-3 text-center font-medium text-muted-foreground">
+                  {messages.adminLocationTypesListPage.locationsColumn}
+                </th>
                 <th className="w-24"></th>
               </tr>
             </thead>
@@ -97,6 +100,9 @@ const LocationTypesPage = () => {
                   <td className="px-4 py-3 font-medium break-words">{locationType.name}</td>
                   <td className="px-4 py-3 font-medium text-center">
                     {locationType.fields.length}
+                  </td>
+                  <td className="px-4 py-3 font-medium text-center">
+                    {locationType.location_count ?? 0}
                   </td>
                   <td className="px-2">
                     <div className="flex justify-end gap-1">

@@ -25,7 +25,12 @@ export async function GET(
           f.* ORDER BY f.order NULLS LAST, f.created_at
         ) FILTER (WHERE f.id IS NOT NULL),
         '[]'
-      ) as fields
+      ) as fields,
+      (
+        SELECT COUNT(*)::int
+        FROM recycler.locations l
+        WHERE l.object_id = o.id
+      ) as location_count
     FROM recycler.objects o
     INNER JOIN recycler.use_cases uc ON o.use_case_id = uc.id
     LEFT JOIN recycler.fields f ON f.object_id = o.id

@@ -103,6 +103,7 @@ export const LocationTypeRecord = LocationType.extend({
   id: z.string().uuid(),
   fields: z.array(z.union([Field, FieldRecord])),
   use_case_id: z.string().uuid(),
+  location_count: z.coerce.number().int().optional(),
 });
 
 export const Point = z.object({
