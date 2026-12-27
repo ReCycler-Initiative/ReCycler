@@ -346,6 +346,37 @@ const LocationsPage = () => {
     return orig ? { longitude: orig.longitude, latitude: orig.latitude } : undefined;
   }, [relocateMode, pickedLngLat, editId, locations]);
 
+  // Shown below the list
+  const pagination = filteredLocations.length > ITEMS_PER_PAGE && (
+    <div className="locations-sidebar-card flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="locations-outline-button"
+        disabled={currentPage === 1}
+        onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+      >
+        {messages.adminLocations.previous}
+      </Button>
+      <div className="text-sm text-muted-foreground">
+        {messages.adminLocations.page} {currentPage} / {totalPages}
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="locations-outline-button"
+        disabled={currentPage === totalPages}
+        onClick={() =>
+          setCurrentPage((page) => Math.min(totalPages, page + 1))
+        }
+      >
+        {messages.adminLocations.next}
+      </Button>
+    </div>
+  );
+
   return (
     <PageTemplate mode="fullScreen">
       <div className="locations-page flex-none px-4 py-6">
@@ -608,7 +639,6 @@ const LocationsPage = () => {
                     : `${messages.adminLocations.showingResults} ${Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, filteredLocations.length)}-${Math.min(currentPage * ITEMS_PER_PAGE, filteredLocations.length)} / ${filteredLocations.length}`}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span>{messages.adminLocations.page} {currentPage} / {totalPages}</span>
                   {activeFilterCount > 0 && filteredLocations.length > 0 && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -657,35 +687,7 @@ const LocationsPage = () => {
               onSelect={selectLocation}
             />
 
-            {filteredLocations.length > ITEMS_PER_PAGE && (
-              <div className="locations-sidebar-card flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="locations-outline-button"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                >
-                  {messages.adminLocations.previous}
-                </Button>
-                <div className="text-sm text-muted-foreground">
-                  {messages.adminLocations.page} {currentPage} / {totalPages}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="locations-outline-button"
-                  disabled={currentPage === totalPages}
-                  onClick={() =>
-                    setCurrentPage((page) => Math.min(totalPages, page + 1))
-                  }
-                >
-                  {messages.adminLocations.next}
-                </Button>
-              </div>
-            )}
+            {pagination}
           </div>
         </SplitMapLayout>
       )}
