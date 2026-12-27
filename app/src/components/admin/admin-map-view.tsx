@@ -351,14 +351,12 @@ export const AdminMapView = ({
         }
       : null;
 
-  useEffect(() => {
-    const map = mapRef.current?.getMap();
-    if (!map) return;
-    map.getCanvas().style.cursor = (addMode || !!polygonNodes) ? "crosshair" : "";
-    return () => {
-      map.getCanvas().style.cursor = "";
-    };
-  }, [addMode, polygonNodes]);
+  const [hoveringFeature, setHoveringFeature] = useState(false);
+  const cursor = addMode || polygonNodes
+    ? "crosshair"
+    : hoveringFeature
+    ? "pointer"
+    : undefined;
 
   // Mapbox only tracks window resizes, so follow container size changes
   // (e.g. the edit panel sliding open/closed) to keep the canvas full width
@@ -477,6 +475,9 @@ export const AdminMapView = ({
           "admin-selected-source-polygon-line",
           "admin-selected-source-line",
         ]}
+        cursor={cursor}
+        onMouseEnter={() => setHoveringFeature(true)}
+        onMouseLeave={() => setHoveringFeature(false)}
         onLoad={() => setMapLoaded(true)}
         maxBounds={resolvedMapSettings.max_bounds}
         onClick={(e) => {
