@@ -15,6 +15,7 @@ import { PageIntro } from "@/components/admin/page-intro";
 import { LocationEditPanel } from "@/components/admin/location-edit-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -714,21 +715,23 @@ const LocationsPage = () => {
             <label htmlFor="location-source-filter" className="text-sm font-medium">
               {messages.adminLocations.sourceFilter}
             </label>
-            <select
-              id="location-source-filter"
-              className="w-full rounded-md border border-input bg-background p-2 text-sm"
+            <Select
               value={sourceType}
-              onChange={(event) => {
-                const value = event.target.value;
+              onValueChange={(value) => {
                 if (value === "all" || value === "manual" || value === "datasource") {
                   setSourceType(value);
                 }
               }}
             >
-              <option value="all">{sourceLabels.all}</option>
-              <option value="manual">{sourceLabels.manual}</option>
-              <option value="datasource">{sourceLabels.datasource}</option>
-            </select>
+              <SelectTrigger id="location-source-filter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{sourceLabels.all}</SelectItem>
+                <SelectItem value="manual">{sourceLabels.manual}</SelectItem>
+                <SelectItem value="datasource">{sourceLabels.datasource}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {fieldsQuery.isError || locationTypesQuery.isError ? (
             <div role="alert" className="space-y-2 text-sm text-destructive">
