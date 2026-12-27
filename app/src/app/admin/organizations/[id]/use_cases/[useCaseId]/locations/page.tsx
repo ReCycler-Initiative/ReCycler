@@ -45,7 +45,10 @@ const LocationsPage = () => {
   const params = useParams<{ id: string; useCaseId: string }>();
   const organizationId = params.id;
   // Set when returning from another admin page, e.g. the location type editor
-  const initialLocationId = useSearchParams().get("location");
+  const searchParams = useSearchParams();
+  const initialLocationId = searchParams.get("location");
+  // Set when coming from the location types list: show only this type
+  const initialTypeId = searchParams.get("type");
   const [selectedId, setSelectedId] = useState<string | null>(initialLocationId);
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
@@ -94,6 +97,16 @@ const LocationsPage = () => {
     queryFn: () => getLocationTypes(organizationId, params.useCaseId),
   });
   const locationTypes = locationTypesQuery.data ?? [];
+  const [appliedInitialTypeId, setAppliedInitialTypeId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!initialTypeId || appliedInitialTypeId === initialTypeId) return;
+    const types = locationTypesQuery.data;
+    if (!types) return;
+    setAppliedInitialTypeId(initialTypeId);
+    if (!types.some((type) => type.id === initialTypeId)) return;
+    setHiddenTypeIds(types.filter((type) => type.id !== initialTypeId).map((type) => type.id));
+    setCurrentPage(1);
+  }, [initialTypeId, appliedInitialTypeId, locationTypesQuery.data]);
   const fieldsQuery = useQuery({
     queryKey: ["fields", organizationId, params.useCaseId],
     queryFn: () => getFields(organizationId, params.useCaseId),

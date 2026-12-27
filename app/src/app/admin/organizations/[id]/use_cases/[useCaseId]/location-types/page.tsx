@@ -102,7 +102,18 @@ const LocationTypesPage = () => {
                     {locationType.fields.length}
                   </td>
                   <td className="px-4 py-3 font-medium text-center">
-                    {locationType.location_count ?? 0}
+                    {locationType.location_count ? (
+                      <Link
+                        href={`/admin/organizations/${organizationId}/use_cases/${useCaseId}/locations?${new URLSearchParams({ type: locationType.id })}`}
+                        className="text-primary underline-offset-4 hover:underline"
+                        title={messages.adminLocationTypesListPage.showLocations}
+                        aria-label={`${messages.adminLocationTypesListPage.showLocations}: ${locationType.name} (${locationType.location_count})`}
+                      >
+                        {locationType.location_count}
+                      </Link>
+                    ) : (
+                      0
+                    )}
                   </td>
                   <td className="px-2">
                     <div className="flex justify-end gap-1">
