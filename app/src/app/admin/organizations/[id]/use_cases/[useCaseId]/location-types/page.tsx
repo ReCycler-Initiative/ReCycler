@@ -99,7 +99,14 @@ const LocationTypesPage = () => {
                 <tr key={locationType.id} className="bg-white hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium break-words">{locationType.name}</td>
                   <td className="px-4 py-3 font-medium text-center">
-                    {locationType.fields.length}
+                    <Link
+                      href={`/admin/organizations/${organizationId}/use_cases/${useCaseId}/location-types/${locationType.id}/fields`}
+                      className="text-primary underline-offset-4 hover:underline"
+                      title={messages.adminLocationTypesListPage.showFields}
+                      aria-label={`${messages.adminLocationTypesListPage.showFields}: ${locationType.name} (${locationType.fields.length})`}
+                    >
+                      {locationType.fields.length}
+                    </Link>
                   </td>
                   <td className="px-4 py-3 font-medium text-center">
                     {locationType.location_count ? (
