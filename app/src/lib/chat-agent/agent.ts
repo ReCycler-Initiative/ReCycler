@@ -3,7 +3,7 @@ import { ModelMessage, Output, stepCountIs, streamText, ToolSet, TypeValidationE
 import { ChatAgentAnswer } from "./schema";
 import { SINGLE_CALL_TOOLS } from "./tools";
 
-export const DEFAULT_MODEL_ID = "gpt-4o-mini";
+export const DEFAULT_MODEL_ID = "gpt-6-luna";
 const MAX_STEPS = 5;
 
 // The model declined to answer (e.g. an image it will not describe).

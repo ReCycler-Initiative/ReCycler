@@ -76,7 +76,7 @@ Requires `OPENAI_API_KEY` in `.env`. No database or dev server is needed: the ev
 ```bash
 npm run eval:chat                                    # all cases, 3 runs each
 npm run eval:chat -- --case basic-fi-glass --repeat 1  # one case
-npm run eval:chat -- --model gpt-4o                  # evaluate another model
+npm run eval:chat -- --model gpt-5.4-mini            # evaluate another model
 npm run eval:chat -- --compare evals/chat/results/<previous>.json  # diff against an earlier run
 ```
 
@@ -84,7 +84,7 @@ Each case is run several times (`--repeat`, default 3) and the table shows per c
 
 - **pass**: share of runs that met every expectation
 - **recall / prec**: expected selections found / selections that were expected
-- **grounded**: share of runs where the reply only states facts the tools returned, judged by a stronger model (`EVAL_JUDGE_MODEL`, default `gpt-4o`)
+- **grounded**: share of runs where the reply only states facts the tools returned, judged by a stronger model (`EVAL_JUDGE_MODEL`, default `gpt-6-luna`)
 - **steps, tokens, sec**: agent loop length, token use and latency
 
 Full results, including every reply and tool call, are saved to `evals/chat/results/` (git-ignored).

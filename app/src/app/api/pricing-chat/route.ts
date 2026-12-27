@@ -105,7 +105,7 @@ ${locale === "en" ? "Additional instructions:" : "Lisäohjeet:"}
     const openai = await getOpenAiClient();
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-6-luna",
       messages: [
         { role: "system", content: systemPrompt },
         ...(history as { role: string; content: string }[])

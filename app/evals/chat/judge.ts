@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ChatAgentTrace } from "../../src/lib/chat-agent/agent";
 import type { ChatResponse } from "../../src/types";
 
-export const JUDGE_MODEL_ID = process.env.EVAL_JUDGE_MODEL ?? "gpt-4o";
+export const JUDGE_MODEL_ID = process.env.EVAL_JUDGE_MODEL ?? "gpt-6-luna";
 
 const Verdict = z.object({
   grounded: z.boolean(),
