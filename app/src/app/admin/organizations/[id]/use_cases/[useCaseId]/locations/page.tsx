@@ -140,8 +140,10 @@ const LocationsPage = () => {
       }];
     })
   );
-  const activeFilterCount = activeFieldChoices.length + hiddenTypeIds.length +
-    (sourceType === "all" ? 0 : 1) + (searchQuery.trim() ? 1 : 0);
+  // Filters set in the filters dialog; search and types show on their own
+  const dialogFilterCount = activeFieldChoices.length + (sourceType === "all" ? 0 : 1);
+  const activeFilterCount = dialogFilterCount + hiddenTypeIds.length +
+    (searchQuery.trim() ? 1 : 0);
   const sourceLabels = {
     all: messages.adminLocations.allSources,
     manual: messages.adminLocations.manualSource,
@@ -587,7 +589,7 @@ const LocationsPage = () => {
                 >
                   <SlidersHorizontal className="h-4 w-4 mr-2" />
                   {messages.adminLocations.filters}
-                  {activeFilterCount > 0 && ` (${activeFilterCount})`}
+                  {dialogFilterCount > 0 && ` (${dialogFilterCount})`}
                 </Button>
                 {activeFilterCount > 0 && (
                   <Button type="button" variant="ghost" size="sm" className="w-full" onClick={clearFilters}>
